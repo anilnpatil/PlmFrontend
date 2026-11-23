@@ -1,13 +1,4 @@
 <section class="operations-page assembly-page">
-  <div class="page-context">
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
-      <a routerLink="/features/assembly">Assembly projects</a><span>/</span>
-      <a routerLink="/projects">{{ project()?.projectName ?? 'Project' }}</a><span>/</span>
-      <span>Assembly</span>
-    </nav>
-    <a class="secondary-button" [routerLink]="['/projects', projectId, 'design-part']">Back to Design</a>
-  </div>
-
   @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
   @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
 
@@ -31,8 +22,9 @@
       </article>
     </section>
 
-    @for (mainAssembly of groups(); track mainAssembly.id) {
-      <section class="assembly-group panel" [attr.aria-labelledby]="'main-' + mainAssembly.id">
+    <div class="assembly-groups-scroll">
+      @for (mainAssembly of groups(); track mainAssembly.id) {
+        <section class="assembly-group panel" [attr.aria-labelledby]="'main-' + mainAssembly.id">
         <header class="assembly-group-header">
           <div>
             <p class="eyebrow">MAIN ASSEMBLY</p>
@@ -48,7 +40,8 @@
               <table class="assembly-table">
                 <thead>
                   <tr>
-                    <th>Part number</th><th>Part name</th><th>Quantity</th><th>Source</th>
+                    <th>Part number</th><th>Part name</th><th>Design file</th>
+                    <th>Quantity</th><th>Source</th>
                     <th>Assembly start</th><th>Assembly complete</th><th>Assembly status</th>
                   </tr>
                 </thead>
@@ -57,6 +50,20 @@
                     <tr>
                       <td class="part-number">{{ component.partNumber }}</td>
                       <td>{{ component.partName }}</td>
+                      <td>
+                        @if (component.filePath) {
+                          <div class="file-actions">
+                            <button class="secondary-button" type="button"
+                              [attr.aria-label]="'Open design file for ' + component.partNumber"
+                              (click)="openComponentFile(component)">Open</button>
+                            <button class="secondary-button" type="button"
+                              [attr.aria-label]="'Download design file for ' + component.partNumber"
+                              (click)="downloadComponentFile(component)">Download</button>
+                          </div>
+                        } @else {
+                          —
+                        }
+                      </td>
                       <td>{{ component.quantity }}</td>
                       <td>{{ sourceLabel(component) }}</td>
                       <td>
@@ -102,7 +109,8 @@
             </div>
           </section>
         }
-      </section>
-    }
+        </section>
+      }
+    </div>
   }
 </section>

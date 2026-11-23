@@ -82,24 +82,63 @@
   }
 
   <div class="workspace-shell" [class.design-register-shell]="isDesignWorkspace()"
-    [class.project-list-shell]="isProjectsList()">
+    [class.project-list-shell]="isProjectsList()" [class.project-data-shell]="isProjectDataWorkspace()">
     <header class="topbar">
       <div class="topbar-start">
         <button class="icon-button menu-toggle" type="button" aria-label="Toggle navigation"
           [attr.aria-expanded]="mobileMenuOpen() || !sidebarCollapsed()" (click)="toggleNavigation()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
         </button>
-        @if (!isPurchaseWorkspace()) {
-          <span class="breadcrumb-root">Workspace</span>
-          <svg class="breadcrumb-separator" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+        @if (isProjectDataWorkspace()) {
+          <nav class="project-data-breadcrumb" aria-label="Breadcrumb">
+            @if (projectHeaderFlow() === 'design-part') {
+              <a routerLink="/designs">Design</a>
+              <span aria-hidden="true">/</span>
+              <a routerLink="/projects">Projects</a>
+              <span aria-hidden="true">/</span>
+              <span>{{ projectHeaderName() }}</span>
+              <span aria-hidden="true">/</span>
+              <span class="project-data-breadcrumb-current">Design Part</span>
+            } @else {
+              <a [routerLink]="projectHeaderWorkflowLink()">{{ projectHeaderWorkflowLabel() }}</a>
+              <span aria-hidden="true">/</span>
+              <a routerLink="/projects">{{ projectHeaderName() }}</a>
+              <span aria-hidden="true">/</span>
+              <span class="project-data-breadcrumb-current">{{ projectHeaderSection() }}</span>
+            }
+          </nav>
+        } @else {
+          @if (!isPurchaseWorkspace()) {
+            <span class="breadcrumb-root">Workspace</span>
+            <svg class="breadcrumb-separator" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+          }
+          <span class="breadcrumb-current">{{ activeTitle() }}</span>
         }
-        <span class="breadcrumb-current">{{ activeTitle() }}</span>
       </div>
       <div class="topbar-actions">
-        <a class="overview-back-button" routerLink="/" aria-label="Back to Overview">
+        @if (projectHeaderId(); as projectId) {
+          @if (projectHeaderFlow() === 'design-part') {
+            <nav class="topbar-project-links" aria-label="Project component workflows">
+              @if (canCreateMainAssemblyFromHeader()) {
+                <button type="button" (click)="startMainAssemblyFromHeader()">Add main assembly</button>
+              }
+              <a [routerLink]="['/projects', projectId, 'purchase']">Purchase</a>
+              <a [routerLink]="['/projects', projectId, 'manufacturing']">Manufacturing</a>
+              <a [routerLink]="['/projects', projectId, 'stock']">Stock</a>
+            </nav>
+          } @else {
+            <nav class="topbar-project-links" aria-label="Project navigation">
+              <a [routerLink]="['/projects', projectId, 'design-part']">Back to Design</a>
+              @if (projectHeaderFlow() !== 'assembly') {
+                <a [routerLink]="['/projects', projectId, 'assembly']">Go to Assembly</a>
+              }
+            </nav>
+          }
+        }
+        <button class="topbar-back-button" type="button" (click)="goBack()" aria-label="Go back">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h12" /></svg>
-          <span>Overview</span>
-        </a>
+          <span>Back</span>
+        </button>
         <button class="icon-button notification-button" type="button" aria-label="Notifications">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
           <span class="notification-dot"></span>
@@ -110,9 +149,10 @@
 
     <main class="main-content" [class.design-workspace-content]="isDesignWorkspace()"
       [class.wide-workflow-content]="isWorkflowWorkspace()"
-      [class.project-list-workspace-content]="isProjectsList()">
+      [class.project-list-workspace-content]="isProjectsList()"
+      [class.project-data-content]="isProjectDataWorkspace()">
       @if (showingFeature()) {
-        <router-outlet />
+        <router-outlet (activate)="onRouteActivated($event)" (deactivate)="onRouteDeactivated()" />
       } @else {
         <section class="page-heading">
           <div>

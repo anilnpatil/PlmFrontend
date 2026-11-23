@@ -26,7 +26,7 @@
 
 html,
 body {
-  min-width: 320px;
+  min-width: 0;
   min-height: 100%;
   margin: 0;
 }
@@ -381,6 +381,35 @@ input:focus-visible {
   overflow: hidden;
 }
 
+.workspace-shell.project-data-shell {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.workspace-shell.project-data-shell > .app-footer {
+  display: none;
+}
+
+.main-content.wide-workflow-content.project-data-content {
+  display: flex;
+  width: 100%;
+  min-height: 0;
+  max-width: none;
+  flex: 1 1 0;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 10px 12px;
+}
+
+.workspace-shell.project-data-shell .main-content.project-data-content > router-outlet + * {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+}
+
 .main-content.project-list-workspace-content {
   display: flex;
   width: 100%;
@@ -393,6 +422,7 @@ input:focus-visible {
 
 .workspace-shell.design-register-shell {
   height: 100vh;
+  height: 100dvh;
   min-height: 0;
   overflow: hidden;
 }
@@ -426,6 +456,83 @@ input:focus-visible {
 
 .topbar-start {
   gap: 14px;
+}
+
+.workspace-shell.project-data-shell .topbar {
+  height: 58px;
+  flex-basis: 58px;
+  padding-right: 14px;
+  padding-left: 14px;
+}
+
+.project-data-shell .topbar-start {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.project-data-breadcrumb {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  color: #64728a;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.project-data-breadcrumb a {
+  overflow: hidden;
+  color: #4057a5;
+  text-overflow: ellipsis;
+  text-decoration: none;
+}
+
+.project-data-breadcrumb > span[aria-hidden='true'] {
+  flex: 0 0 auto;
+  color: #a6afbd;
+}
+
+.project-data-breadcrumb-current {
+  overflow: hidden;
+  color: #34445c;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.project-data-shell .topbar-actions {
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.topbar-project-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.topbar-project-links a,
+.topbar-project-links button {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 9px;
+  border: 1px solid #e1e6ee;
+  border-radius: 7px;
+  color: #34445c;
+  background: #fff;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.topbar-project-links a:hover,
+.topbar-project-links button:hover {
+  background: #f5f7fb;
 }
 
 .icon-button {
@@ -484,7 +591,7 @@ input:focus-visible {
   gap: 17px;
 }
 
-.overview-back-button {
+.topbar-back-button {
   display: inline-flex;
   min-height: 36px;
   align-items: center;
@@ -494,16 +601,17 @@ input:focus-visible {
   border-radius: 8px;
   color: #34445c;
   background: #fff;
+  font: inherit;
   font-size: 12px;
   font-weight: 600;
-  text-decoration: none;
+  cursor: pointer;
 }
 
-.overview-back-button:hover {
+.topbar-back-button:hover {
   background: #f5f7fb;
 }
 
-.overview-back-button svg {
+.topbar-back-button svg {
   width: 16px;
   height: 16px;
   fill: none;
@@ -1082,6 +1190,10 @@ input:focus-visible {
 }
 
 @media (max-width: 800px) {
+  .main-content.wide-workflow-content.project-data-content {
+    padding: 14px;
+  }
+
   .sidebar,
   .sidebar-collapsed .sidebar {
     width: min(290px, calc(100vw - 54px));
@@ -1196,6 +1308,10 @@ input:focus-visible {
 }
 
 @media (max-width: 560px) {
+  .main-content.wide-workflow-content.project-data-content {
+    padding: 10px;
+  }
+
   .topbar {
     padding: 0 14px;
   }
@@ -1209,7 +1325,7 @@ input:focus-visible {
     gap: 5px;
   }
 
-  .overview-back-button {
+  .topbar-back-button {
     min-height: 34px;
     gap: 4px;
     padding: 0 7px;
@@ -1538,4 +1654,33 @@ input:focus-visible {
 
 @media (max-width: 700px) {
   .design-parts-page .path-input-row { align-items: stretch; flex-direction: column; }
+}
+
+@media (max-width: 1000px) {
+  .workspace-shell.project-data-shell .topbar {
+    height: auto;
+    min-height: 58px;
+    flex-basis: auto;
+    flex-wrap: wrap;
+    gap: 5px 12px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .project-data-shell .topbar-start {
+    flex: 1 1 100%;
+  }
+
+  .project-data-shell .topbar-actions {
+    width: 100%;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .project-data-shell .topbar-project-links {
+    width: 100%;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
 }

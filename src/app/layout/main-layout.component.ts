@@ -1,7 +1,45 @@
+import { Location } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../features/auth/auth.service';
+import { ProjectsService } from '../features/projects/projects.service';
+
+type ProjectDataFlow = 'purchase' | 'manufacturing' | 'stock' | 'assembly' | 'design-part';
+
+interface ProjectDataRoute {
+  projectId: number;
+  flow: ProjectDataFlow;
+}
+
+interface DesignPartsHeaderActions {
+  canCreateMainAssemblyFromHeader(): boolean;
+  startMainAssemblyFromHeader(): void;
+}
+
+function isDesignPartsHeaderActions(component: unknown): component is DesignPartsHeaderActions {
+  return typeof component === 'object' && component !== null
+    && 'canCreateMainAssemblyFromHeader' in component
+    && typeof component.canCreateMainAssemblyFromHeader === 'function'
+    && 'startMainAssemblyFromHeader' in component
+    && typeof component.startMainAssemblyFromHeader === 'function';
+}
+
+function projectDataRoute(url: string): ProjectDataRoute | null {
+  const match = /^\/projects\/(\d+)\/(purchase|manufacturing|stock|assembly|design-part)$/
+    .exec(url.split('?')[0]);
+  if (!match) {
+    return null;
+  }
+  const projectId = Number(match[1]);
+  const flow = match[2];
+  if (!Number.isSafeInteger(projectId) || projectId < 1
+      || (flow !== 'purchase' && flow !== 'manufacturing' && flow !== 'stock'
+        && flow !== 'assembly' && flow !== 'design-part')) {
+    return null;
+  }
+  return { projectId, flow };
+}
 
 interface NavigationItem {
   label: string;
@@ -24,10 +62,17 @@ interface NavigationGroup {
 })
 export class MainLayoutComponent {
   protected readonly auth = inject(AuthService);
+  private readonly location = inject(Location);
+  private readonly projectsService = inject(ProjectsService);
   private readonly router = inject(Router);
   protected readonly sidebarCollapsed = signal(false);
   protected readonly mobileMenuOpen = signal(false);
   protected readonly activeTitle = signal('Overview');
+  protected readonly projectHeaderId = signal<number | null>(null);
+  protected readonly projectHeaderFlow = signal<ProjectDataFlow | null>(null);
+  protected readonly projectHeaderName = signal('');
+  private readonly designPartsHeaderActions = signal<DesignPartsHeaderActions | null>(null);
+  private projectHeaderRequestId = 0;
   protected readonly showingFeature = computed(() => [
     'Projects',
     'Team Assignments',
@@ -46,9 +91,13 @@ export class MainLayoutComponent {
 
   constructor() {
     this.setActiveTitle(this.router.url);
+    this.updateProjectHeader(this.router.url);
     this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
-      .subscribe((event) => this.setActiveTitle(event.urlAfterRedirects));
+      .subscribe((event) => {
+        this.setActiveTitle(event.urlAfterRedirects);
+        this.updateProjectHeader(event.urlAfterRedirects);
+      });
   }
 
   protected readonly navigationGroups: NavigationGroup[] = [
@@ -116,6 +165,52 @@ export class MainLayoutComponent {
       || /^\/features\/(purchase|manufacturing|stock|assembly)$/.test(path);
   }
 
+  protected isProjectDataWorkspace(): boolean {
+    return this.projectHeaderId() !== null;
+  }
+
+  protected projectHeaderWorkflowLink(): string {
+    if (this.projectHeaderFlow() === 'design-part') {
+      return '/designs';
+    }
+    return `/features/${this.projectHeaderFlow() ?? 'purchase'}`;
+  }
+
+  protected projectHeaderWorkflowLabel(): string {
+    if (this.projectHeaderFlow() === 'design-part') {
+      return 'Design';
+    }
+    return this.projectHeaderFlow() === 'assembly' ? 'Assembly projects' : this.activeTitle();
+  }
+
+  protected projectHeaderSection(): string {
+    const flow = this.projectHeaderFlow();
+    if (flow === 'design-part') {
+      return 'Design Part';
+    }
+    return flow === 'stock' ? 'Project stock' : flow === 'assembly' ? 'Assembly' : 'Components';
+  }
+
+  protected onRouteActivated(component: unknown): void {
+    this.designPartsHeaderActions.set(isDesignPartsHeaderActions(component) ? component : null);
+  }
+
+  protected onRouteDeactivated(): void {
+    this.designPartsHeaderActions.set(null);
+  }
+
+  protected canCreateMainAssemblyFromHeader(): boolean {
+    return this.designPartsHeaderActions()?.canCreateMainAssemblyFromHeader() ?? false;
+  }
+
+  protected startMainAssemblyFromHeader(): void {
+    this.designPartsHeaderActions()?.startMainAssemblyFromHeader();
+  }
+
+  protected goBack(): void {
+    this.location.back();
+  }
+
   protected navigateTo(label: string): void {
     this.activeTitle.set(label);
     this.closeMobileMenu();
@@ -151,6 +246,39 @@ export class MainLayoutComponent {
     const feature = this.navigationGroups.flatMap((group) => group.items)
       .find((item) => item.route && item.route !== '/' && url.startsWith(item.route));
     this.activeTitle.set(feature?.label ?? (url === '/' ? 'Overview' : 'Workspace'));
+  }
+
+  private updateProjectHeader(url: string): void {
+    const route = projectDataRoute(url);
+    if (!route) {
+      this.projectHeaderRequestId += 1;
+      this.projectHeaderId.set(null);
+      this.projectHeaderFlow.set(null);
+      this.projectHeaderName.set('');
+      return;
+    }
+
+    const sameProject = this.projectHeaderId() === route.projectId;
+    this.projectHeaderFlow.set(route.flow);
+    if (sameProject) {
+      return;
+    }
+
+    this.projectHeaderId.set(route.projectId);
+    const requestId = ++this.projectHeaderRequestId;
+    this.projectHeaderName.set(`Project ${route.projectId}`);
+    this.projectsService.getProject(route.projectId).subscribe({
+      next: (project) => {
+        if (requestId === this.projectHeaderRequestId) {
+          this.projectHeaderName.set(project.projectName);
+        }
+      },
+      error: () => {
+        if (requestId === this.projectHeaderRequestId) {
+          this.projectHeaderName.set(`Project ${route.projectId}`);
+        }
+      },
+    });
   }
 
   protected logout(): void {

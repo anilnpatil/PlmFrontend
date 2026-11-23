@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
 import { Component, Directive, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
 import { Project, ProjectsService } from '../projects/projects.service';
@@ -15,6 +15,7 @@ import {
   QualityStatus,
   QuotationStatus,
 } from './operations.service';
+import { DesignsService } from '../designs/designs.service';
 import { SupplierAutocompleteComponent } from '../suppliers/supplier-autocomplete.component';
 import { SupplierFormComponent } from '../suppliers/supplier-form.component';
 import {
@@ -29,6 +30,7 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
   protected abstract readonly flowType: 'purchase' | 'manufacturing';
   protected readonly operationsService = inject(OperationsService);
   protected readonly suppliersService = inject(SuppliersService);
+  private readonly designsService = inject(DesignsService);
   private readonly projectsService = inject(ProjectsService);
   private readonly route = inject(ActivatedRoute);
   protected readonly projectId = Number(this.route.snapshot.paramMap.get('projectId'));
@@ -258,6 +260,73 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     return this.selectedPartId() === component.designPartId;
   }
 
+  protected openComponentFile(component: ProcurementComponent): void {
+    const popup = window.open('about:blank', '_blank');
+    if (!popup) {
+      this.error.set('Allow pop-ups to open this design file in a new tab.');
+      return;
+    }
+    popup.opener = null;
+    this.error.set('');
+    this.message.set('');
+    this.designsService.partFile(this.projectId, component.designPartId, false).subscribe({
+      next: (file) => {
+        const url = URL.createObjectURL(file);
+        popup.location.href = url;
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      },
+      error: (error: unknown) => {
+        popup.close();
+        this.showFileError(error);
+      },
+    });
+  }
+
+  protected downloadComponentFile(component: ProcurementComponent): void {
+    this.error.set('');
+    this.message.set('');
+    this.designsService.partFile(this.projectId, component.designPartId, true).subscribe({
+      next: (file) => {
+        const url = URL.createObjectURL(file);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = component.filePath?.split(/[\\/]/).pop() || component.partNumber;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      },
+      error: (error: unknown) => this.showFileError(error),
+    });
+  }
+
+  private showFileError(error: unknown): void {
+    const fallback =
+      'Unable to access the server file. Check that the file exists and the application server can read it.';
+    if (error instanceof HttpErrorResponse && error.status === 403) {
+      this.error.set('You need Purchase read access to open or download this design file.');
+      return;
+    }
+    if (error instanceof HttpErrorResponse && error.error instanceof Blob) {
+      void error.error.text().then((body) => {
+        try {
+          const problem: unknown = JSON.parse(body);
+          if (typeof problem === 'object' && problem !== null
+            && 'detail' in problem && typeof problem.detail === 'string') {
+            this.error.set(problem.detail);
+            return;
+          }
+        } catch {
+          this.error.set(fallback);
+          return;
+        }
+        this.error.set(fallback);
+      });
+      return;
+    }
+    this.error.set(this.describeError(error, fallback));
+  }
+
   protected saveWorkflowFromKeyboard(event: Event, form: NgForm): void {
     if (!(event.target instanceof HTMLInputElement) && !(event.target instanceof HTMLSelectElement)) {
       return;
@@ -374,7 +443,7 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
 
 @Component({
   selector: 'app-purchase-components-page',
-  imports: [DecimalPipe, FormsModule, RouterLink, SupplierAutocompleteComponent, SupplierFormComponent],
+  imports: [DecimalPipe, FormsModule, SupplierAutocompleteComponent, SupplierFormComponent],
   templateUrl: './procurement-components.page.html',
   styleUrl: './operational-components.page.scss',
 })
@@ -384,7 +453,7 @@ export class PurchaseComponentsPage extends ProcurementComponentsPageBase {
 
 @Component({
   selector: 'app-manufacturing-components-page',
-  imports: [DecimalPipe, FormsModule, RouterLink, SupplierAutocompleteComponent, SupplierFormComponent],
+  imports: [DecimalPipe, FormsModule, SupplierAutocompleteComponent, SupplierFormComponent],
   templateUrl: './procurement-components.page.html',
   styleUrl: './operational-components.page.scss',
 })

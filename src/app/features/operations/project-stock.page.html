@@ -1,13 +1,4 @@
-<section class="operations-page">
-  <div class="page-context">
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
-      <a routerLink="/features/stock">Stock</a><span>/</span>
-      <a routerLink="/projects">{{ project()?.projectName ?? 'Project' }}</a><span>/</span>
-      <span>Project stock</span>
-    </nav>
-    <a class="secondary-button" [routerLink]="['/projects', projectId, 'design-part']">Back to Design</a>
-  </div>
-
+<section class="operations-page project-stock-page">
   @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
   @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
 
@@ -48,10 +39,10 @@
     </section>
   } @else {
     <div class="table-scroll">
-      <table class="components-table">
+      <table class="components-table file-column-table">
         <thead>
           <tr>
-            <th>Part number</th><th>Part name</th><th>Quantity</th><th>Assembly</th>
+            <th>Part number</th><th>Part name</th><th>Design file</th><th>Quantity</th><th>Assembly</th>
             <th>Total weight</th><th>Availability</th><th>Action</th>
           </tr>
         </thead>
@@ -60,6 +51,21 @@
             <tr>
               <td>{{ component.partNumber }}</td>
               <td>{{ component.partName }}</td>
+              <td class="design-file-cell">
+                @if (component.filePath) {
+                  <span class="design-file-path" [title]="component.filePath">{{ component.filePath }}</span>
+                  <div class="file-actions">
+                    <button class="secondary-button" type="button"
+                      [attr.aria-label]="'Open design file for ' + component.partNumber"
+                      (click)="openComponentFile(component)">Open</button>
+                    <button class="secondary-button" type="button"
+                      [attr.aria-label]="'Download design file for ' + component.partNumber"
+                      (click)="downloadComponentFile(component)">Download</button>
+                  </div>
+                } @else {
+                  <span class="no-design-file">No file attached</span>
+                }
+              </td>
               <td>{{ component.quantity }}</td>
               <td>{{ component.mainAssemblyNumber }}{{ component.subAssemblyNumber ? ' / ' + component.subAssemblyNumber : '' }}</td>
               <td>{{ component.totalWeightKg === null ? 'Not recorded' : component.totalWeightKg + ' kg' }}</td>

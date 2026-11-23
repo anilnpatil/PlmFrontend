@@ -1,6 +1,20 @@
 :host { display: block; }
 .operations-page { color: #24324a; }
+.operations-page.procurement-page,
+.operations-page.project-stock-page {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+}
+.procurement-page .component-filters {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px 8px;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+}
 .page-context { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.page-context-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .breadcrumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; color: #64728a; font-size: 12px; }
 .page-context .breadcrumbs { margin-bottom: 0; }
 .breadcrumbs a { color: #4057a5; text-decoration: none; }
@@ -27,16 +41,37 @@ input, select { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid 
 .project-card h2 { margin: 0 0 6px; font-size: 16px; }
 .project-card p { margin: 0; color: #64728a; font-size: 12px; }
 .component-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; gap: 10px 12px; margin: 0 0 14px; padding: 10px 12px; border-block: 1px solid #d5dde7; background: #f3f6fa; }
-.component-filters label { gap: 4px; font-size: 11px; }
-.component-filters input, .component-filters select { min-height: 34px; padding: 7px 8px; font-size: 12px; }
+.procurement-page .component-filters { flex: 0 0 auto; }
+.component-filters label { min-width: 0; gap: 3px; font-size: 10px; }
+.component-filters input, .component-filters select { min-height: 30px; padding: 5px 7px; font-size: 11px; }
 .component-filters .clear-filters { min-height: 34px; }
 .filter-count { grid-column: 1 / -1; margin: 0; color: #64728a; font-size: 11px; text-align: right; }
 .empty-state > button { margin-top: 12px; }
 .table-scroll { width: 100%; overflow: auto; border: 1px solid #d5dde7; background: #fff; }
 .table-scroll form { width: 100%; }
+.procurement-page .workflow-tables-scroll { min-height: 0; flex: 1 1 0; overflow: auto; }
+.procurement-page .queue-section {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 5px;
+  margin: 6px 0 8px;
+}
+.procurement-page .queue-section h2 { margin: 0; }
+.procurement-page .queue-section .table-hint {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.procurement-page .queue-section .table-scroll { grid-column: 1 / -1; overflow: visible; }
+.project-stock-page > .table-scroll { min-height: 0; flex: 1 1 0; }
 .components-table { width: 100%; min-width: 1550px; table-layout: auto; border-collapse: collapse; font-size: 12px; }
+.components-table.file-column-table { min-width: 1700px; }
 .components-table th, .components-table td { padding: 9px 10px; border: 1px solid #d5dde7; text-align: left; vertical-align: middle; }
-.components-table th { color: #344158; background: #f3f6fa; white-space: nowrap; }
+.components-table th { position: sticky; top: 0; z-index: 1; color: #344158; background: #f3f6fa; white-space: nowrap; }
 .components-table .status-badge { display: inline-flex; padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .components-table .status-not-requested, .components-table .status-not-released, .components-table .status-not-received, .components-table .status-pending { color: #596579; background: #edf0f4; }
 .components-table .status-requested, .components-table .status-partially-received { color: #2456a6; background: #e8f0ff; }
@@ -49,11 +84,27 @@ input, select { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid 
 .components-table .editing-row { background: #f1f5ff; }
 .components-table input, .components-table select { min-width: 105px; padding: 6px 7px; font-size: 11px; }
 .components-table input[type='date'] { min-width: 128px; }
+.components-table .design-file-cell { min-width: 220px; max-width: 300px; overflow-wrap: anywhere; }
+.procurement-page .components-table .design-file-cell { min-width: 140px; max-width: 190px; overflow-wrap: normal; }
+.design-file-path { display: block; max-width: 280px; color: #64728a; font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
+.no-design-file { color: #8a94a5; font-size: 11px; }
+.file-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.file-actions .secondary-button { min-height: 28px; padding: 5px 8px; font-size: 11px; }
 .components-table .workflow-actions { min-width: 92px; white-space: nowrap; }
 .workflow-actions button { margin: 2px; padding: 6px 8px; font-size: 11px; }
 .table-hint { margin: -2px 0 8px; color: #64728a; font-size: 11px; }
 .queue-section { width: 100%; margin: 18px 0; }
 .queue-section h2 { margin: 0 0 8px; color: #344158; font-size: 16px; }
 button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 1000px) {
+  .procurement-page .component-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 @media (max-width: 800px) { .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 600px) { .page-context, .workspace-header { align-items: flex-start; flex-direction: column; } .form-grid { grid-template-columns: 1fr; } .form-actions { flex-wrap: wrap; } }
+@media (max-width: 600px) {
+  .procurement-page .component-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .page-context, .workspace-header { align-items: stretch; flex-direction: column; }
+  .page-context-actions { justify-content: flex-start; }
+  .page-context-actions .secondary-button { flex: 1 1 auto; }
+  .form-grid { grid-template-columns: 1fr; }
+  .form-actions { flex-wrap: wrap; }
+}

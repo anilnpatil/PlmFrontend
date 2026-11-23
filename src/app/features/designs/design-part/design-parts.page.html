@@ -1,21 +1,4 @@
 <section class="design-parts-page">
-  <header class="workspace-header">
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
-      <a routerLink="/designs">Design</a><span>/</span>
-      <a routerLink="/projects">Projects</a><span>/</span>
-      <span>{{ project()?.projectName ?? 'Project' }}</span><span>/</span>
-      <span>Design Part</span>
-    </nav>
-    @if (permissions().canCreateAssembly) {
-      <button class="primary-button" type="button" (click)="startMainAssembly()">Add main assembly</button>
-    }
-    <nav class="workflow-links" aria-label="Project component workflows">
-      <a class="secondary-button" [routerLink]="['/projects', projectId, 'purchase']">Purchase</a>
-      <a class="secondary-button" [routerLink]="['/projects', projectId, 'manufacturing']">Manufacturing</a>
-      <a class="secondary-button" [routerLink]="['/projects', projectId, 'stock']">Stock</a>
-    </nav>
-  </header>
-
   @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
   @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
   @if (pendingDelete(); as deletion) {

@@ -86,6 +86,7 @@ export interface AssemblyComponent {
   subAssemblyName: string | null;
   partNumber: string;
   partName: string;
+  filePath: string | null;
   quantity: number;
   modeOfPurchase: 'PURCHASE' | 'MANUFACTURE' | 'STOCK' | null;
   assemblyStartDate: string | null;

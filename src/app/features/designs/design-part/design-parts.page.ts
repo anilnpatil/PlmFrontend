@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { catchError, concatMap, forkJoin, from, map, of, toArray } from 'rxjs';
 
 import { AuthService } from '../../auth/auth.service';
@@ -70,7 +70,7 @@ interface BulkPartCreationResult {
 
 @Component({
   selector: 'app-design-parts-page',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule],
   templateUrl: './design-parts.page.html',
   styleUrl: './design-parts.page.scss',
 })
@@ -161,6 +161,14 @@ export class DesignPartsPage {
     this.selectedMainAssemblyId.set(null);
     this.editor.set('main-assembly');
     this.clearNotices();
+  }
+
+  canCreateMainAssemblyFromHeader(): boolean {
+    return this.permissions().canCreateAssembly;
+  }
+
+  startMainAssemblyFromHeader(): void {
+    this.startMainAssembly();
   }
 
   protected startSubAssembly(mainAssemblyId: number): void {

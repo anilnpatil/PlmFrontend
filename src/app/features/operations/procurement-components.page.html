@@ -1,15 +1,4 @@
-<section class="operations-page">
-  <div class="page-context">
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
-      <a [routerLink]="operationsRoute">
-        {{ flowLabel }}
-      </a><span>/</span>
-      <a routerLink="/projects">{{ project()?.projectName ?? 'Project' }}</a><span>/</span>
-      <span>Components</span>
-    </nav>
-    <a class="secondary-button" [routerLink]="['/projects', projectId, 'design-part']">Back to Design</a>
-  </div>
-
+<section class="operations-page procurement-page">
   @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
   @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
 
@@ -71,17 +60,19 @@
       <button class="secondary-button" type="button" (click)="clearFilters()">Clear filters</button>
     </section>
   } @else {
-    @for (group of componentGroups(); track group.title) {
-      <section class="queue-section">
-        <h2>{{ group.title }}</h2>
-        <p class="table-hint">Double-click a component row to edit its workflow details.</p>
-        <div class="table-scroll">
-          <form #workflowForm="ngForm" (ngSubmit)="saveWorkflow()"
-            (keydown.enter)="saveWorkflowFromKeyboard($event, workflowForm)">
-            <table class="components-table">
+    <div class="workflow-tables-scroll">
+      @for (group of componentGroups(); track group.title) {
+        <section class="queue-section">
+          <h2>{{ group.title }}</h2>
+          <p class="table-hint">Double-click a component row to edit its workflow details.</p>
+          <div class="table-scroll">
+            <form #workflowForm="ngForm" (ngSubmit)="saveWorkflow()"
+              (keydown.enter)="saveWorkflowFromKeyboard($event, workflowForm)">
+              <table class="components-table file-column-table">
               <thead>
                 <tr>
-                  <th>Part number</th><th>Part name</th><th>Supplier name</th><th>Quantity</th><th>Assembly</th>
+                  <th>Part number</th><th>Part name</th><th>Supplier name</th>
+                  <th>Design file</th><th>Quantity</th><th>Assembly</th>
                   <th>Quotation status</th><th>Quotation price</th><th>Quotation requested date</th>
                   <th>Quotation received date</th><th>Negotiation price</th><th>Final price</th>
                   <th>PO released status</th><th>PO released date</th><th>Lead time</th>
@@ -105,6 +96,20 @@
                           (addSupplier)="openSupplierForm($event)" />
                       } @else {
                         {{ component.supplierName || '—' }}
+                      }
+                    </td>
+                    <td class="design-file-cell" (dblclick)="$event.stopPropagation()">
+                      @if (component.filePath) {
+                        <div class="file-actions">
+                          <button class="secondary-button" type="button"
+                            [attr.aria-label]="'Open design file for ' + component.partNumber"
+                            (click)="openComponentFile(component)">Open</button>
+                          <button class="secondary-button" type="button"
+                            [attr.aria-label]="'Download design file for ' + component.partNumber"
+                            (click)="downloadComponentFile(component)">Download</button>
+                        </div>
+                      } @else {
+                        <span class="no-design-file">No file attached</span>
                       }
                     </td>
                     <td>{{ component.quantity }}</td>
@@ -256,11 +261,12 @@
                   </tr>
                 }
               </tbody>
-            </table>
-          </form>
-        </div>
-      </section>
-    }
+              </table>
+            </form>
+          </div>
+        </section>
+      }
+    </div>
   }
 
   @if (supplierFormOpen()) {
