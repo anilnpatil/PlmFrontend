@@ -1,0 +1,116 @@
+<section class="overview-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">WORKSPACE / OVERVIEW</p>
+      <h1>Project Progress</h1>
+      <p class="subtitle">See completed and pending work across every project lifecycle stage.</p>
+    </div>
+    <a class="all-projects-link" routerLink="/projects">All projects</a>
+  </header>
+
+  <p class="progress-rules">
+    Completion is measured by stage: Parts are complete at Ready to purchase; Purchase and Manufacturing at
+    Received; Stock at Available; and Assembly at Completed. Unavailable stages are excluded from totals.
+  </p>
+
+  @if (loadError()) {
+    <div class="page-error" role="alert">
+      <span>{{ loadError() }}</span>
+      <button type="button" (click)="loadPage()">Try again</button>
+    </div>
+  } @else if (loading()) {
+    <div class="empty-state" aria-live="polite">Loading project progress…</div>
+  } @else if (projects().length === 0) {
+    <div class="empty-state">
+      <h2>No projects to show</h2>
+      <p>Create a project to see its lifecycle progress here.</p>
+    </div>
+  } @else {
+    <div class="project-grid">
+      @for (progress of projects(); track progress.project.id) {
+        <article class="project-card">
+          <header class="project-heading">
+            <div>
+              <p class="project-number">{{ progress.project.projectNumber }}</p>
+              <h2>{{ progress.project.projectName }}</h2>
+              <p class="customer-name">{{ progress.project.customerName }}</p>
+            </div>
+            @if (progress.percent !== null) {
+              <div class="project-percent">{{ progress.percent }}%</div>
+            } @else {
+              <div class="project-percent no-data">—</div>
+            }
+          </header>
+
+          @if (progress.total > 0) {
+            <div
+              class="overall-progress"
+              role="progressbar"
+              [attr.aria-valuenow]="progress.percent"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-label]="progress.project.projectName + ' lifecycle progress'">
+              <span [style.width.%]="progress.percent"></span>
+            </div>
+            <p class="overall-count">
+              <strong>{{ progress.completed }}</strong> completed
+              <span aria-hidden="true">·</span>
+              <strong>{{ progress.pending }}</strong> pending
+              <span class="count-caption">lifecycle items</span>
+            </p>
+          } @else {
+            @if (progress.hasUnavailableStages) {
+              <p class="overall-count no-data">No countable items. Check the stage statuses below.</p>
+            } @else {
+              <p class="overall-count no-data">No lifecycle items to track yet.</p>
+            }
+          }
+
+          <div class="stage-list">
+            @for (stage of progress.stages; track stage.id) {
+              <div class="stage-row">
+                <div class="stage-heading">
+                  <span class="stage-name">{{ stage.label }}</span>
+                  @if (stage.state === 'available') {
+                    <span class="stage-count">{{ stage.completed }} completed · {{ stage.pending }} pending</span>
+                  } @else if (stage.state === 'empty') {
+                    <span class="stage-state">No items</span>
+                  } @else {
+                    <span class="stage-state unavailable">{{ stage.message }}</span>
+                  }
+                </div>
+                @if (stage.state === 'available') {
+                  <div
+                    class="stage-progress"
+                    role="progressbar"
+                    [attr.aria-valuenow]="stagePercent(stage)"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    [attr.aria-label]="stage.label + ' progress'">
+                    <span [style.width.%]="stagePercent(stage)"></span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          @if (progress.hasUnavailableStages) {
+            <p class="access-note">Progress excludes stages that could not be accessed or loaded.</p>
+          }
+        </article>
+      }
+    </div>
+
+    @if (totalPages() > 1) {
+      <nav class="pagination" aria-label="Project pages">
+        <button type="button" [disabled]="page() === 0 || loading()" (click)="changePage(page() - 1)">
+          Previous
+        </button>
+        <span>Page {{ page() + 1 }} of {{ totalPages() }} · {{ totalProjects() }} projects</span>
+        <button type="button" [disabled]="page() + 1 >= totalPages() || loading()" (click)="changePage(page() + 1)">
+          Next
+        </button>
+      </nav>
+    }
+  }
+</section>

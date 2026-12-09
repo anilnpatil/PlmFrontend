@@ -21,6 +21,7 @@ import {
 } from './features/operations/procurement-components.page';
 import { ProjectOperationsPage } from './features/operations/project-operations.page';
 import { ProjectStockPage } from './features/operations/project-stock.page';
+import { OverviewDashboardPage } from './features/overview/overview-dashboard.page';
 import { MainLayoutComponent } from './layout/main-layout.component';
 
 export const routes: Routes = [
@@ -43,6 +44,7 @@ export const routes: Routes = [
     component: MainLayoutComponent,
     canActivate: [authGuard],
     children: [
+      { path: '', pathMatch: 'full', component: OverviewDashboardPage },
       {
         path: 'team-assignments',
         loadComponent: () => import('./features/projects/assignments/project-assignments.page')

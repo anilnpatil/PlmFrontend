@@ -78,6 +78,7 @@ export class MainLayoutComponent {
   private readonly designPartsHeaderActions = signal<DesignPartsHeaderActions | null>(null);
   private projectHeaderRequestId = 0;
   protected readonly showingFeature = computed(() => [
+    'Overview',
     'Projects',
     'Team Assignments',
     'Mechanical',
