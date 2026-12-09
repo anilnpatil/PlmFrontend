@@ -80,7 +80,7 @@ export class MainLayoutComponent {
   protected readonly showingFeature = computed(() => [
     'Projects',
     'Team Assignments',
-    'Design',
+    'Mechanical',
     'Design folders',
     'Electrical',
     'Electrical Purchase',
@@ -123,7 +123,7 @@ export class MainLayoutComponent {
     {
       label: 'LIFECYCLE',
       items: [
-        { label: 'Design', icon: 'M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16v4ZM13.5 7.5l3 3', route: '/designs' },
+        { label: 'Mechanical', icon: 'M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16v4ZM13.5 7.5l3 3', route: '/designs' },
         { label: 'Electrical', icon: 'M13 2 4 14h7l-1 8 10-13h-7l1-7Z', route: '/features/electrical' },
         { label: 'Purchase', icon: 'M3 4h2l2.2 11h10.9l2-8H6M9 19h.01M17 19h.01', route: '/features/purchase' },                
         { label: 'Manufacturing', icon: 'M3 21h18M5 21V7l4 2V5l4 2V3l6 3v15M9 21v-4h3v4', route: '/features/manufacturing' },
@@ -186,7 +186,7 @@ export class MainLayoutComponent {
 
   protected projectHeaderWorkflowLabel(): string {
     if (this.projectHeaderFlow() === 'design-part') {
-      return 'Design';
+      return 'Mechanical';
     }
     if (this.projectHeaderFlow() === 'electrical') {
       return 'Electrical';
@@ -197,12 +197,15 @@ export class MainLayoutComponent {
   protected projectHeaderSection(): string {
     const flow = this.projectHeaderFlow();
     if (flow === 'design-part') {
-      return 'Design Part';
+      return 'Mechanical parts';
     }
     if (flow === 'electrical') {
-      return this.activeTitle() === 'Electrical' ? 'Electrical register' : this.activeTitle();
+      return this.activeTitle() === 'Electrical' ? 'Electrical Parts' : this.activeTitle();
     }
-    return flow === 'stock' ? 'Project stock' : flow === 'assembly' ? 'Assembly' : 'Components';
+    return flow === 'stock' ? 'Mechanical Stock'
+      : flow === 'assembly' ? 'Assembly'
+        : flow === 'manufacturing' ? 'Mechanical Manufacturing'
+          : flow === 'purchase' ? 'Mechanical Purchase' : 'Components';
   }
 
   protected onRouteActivated(component: unknown): void {
@@ -239,7 +242,7 @@ export class MainLayoutComponent {
       if (url.includes('/assignments')) {
         this.activeTitle.set('Team Assignments');
       } else if (url.includes('/design-part')) {
-        this.activeTitle.set('Design');
+        this.activeTitle.set('Mechanical');
       } else if (url.includes('/io-list')) {
         this.activeTitle.set('IO List');
       } else if (url.includes('/electrical/purchase')) {

@@ -261,16 +261,15 @@ button:disabled {
 }
 
 .register-table .register-title-row th {
-  position: sticky;
-  top: 0;
-  z-index: 8;
+  position: static;
+  z-index: 3;
   height: 42px;
   padding: 11px;
   color: #155e59;
   background: #e3f7f4;
   font-size: 16px;
   font-weight: 500;
-  text-align: left;
+  text-align: center;
 }
 
 .register-table tbody + tbody tr:first-child > * {

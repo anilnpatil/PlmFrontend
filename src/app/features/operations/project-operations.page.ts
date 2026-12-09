@@ -41,16 +41,16 @@ export class ProjectOperationsPage {
           : 'Assembly projects';
   }
 
-  protected get actionLabel(): string {
+  protected get flowLabel(): string {
     switch (this.flow) {
       case 'purchase':
-        return 'Open Purchase';
+        return 'Purchase';
       case 'manufacturing':
-        return 'Open Manufacturing';
+        return 'Manufacturing';
       case 'stock':
-        return 'Open Stock';
+        return 'Stock';
       case 'assembly':
-        return 'Open Assembly';
+        return 'Assembly';
     }
   }
 

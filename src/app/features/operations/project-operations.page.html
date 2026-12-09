@@ -20,16 +20,13 @@
           <div class="form-actions"
             [class.electrical-actions]="flow === 'purchase' || flow === 'manufacturing'
               || flow === 'stock' || flow === 'assembly'">
-            <a class="primary-button" [routerLink]="['/projects', project.id, flow]">{{ actionLabel }}</a>
+            <a class="primary-button" [routerLink]="['/projects', project.id, flow]">
+              <span>Mechanical<br>{{ flowLabel }}</span>
+            </a>
             @if (flow === 'purchase' || flow === 'manufacturing' || flow === 'stock' || flow === 'assembly') {
               <a class="electrical-workflow-button"
                 [routerLink]="['/projects', project.id, 'electrical', flow]">
-                Electrical {{
-                  flow === 'purchase' ? 'Purchase'
-                    : flow === 'manufacturing' ? 'Manufacturing'
-                    : flow === 'stock' ? 'Stock'
-                    : 'Assembly'
-                }}
+                <span>Electrical<br>{{ flowLabel }}</span>
               </a>
             }
           </div>

@@ -122,7 +122,8 @@
                     <button class="danger-button" type="button" (click)="deleteProject(project)">Delete</button>
                   }
                   <a class="text-button" [routerLink]="['/projects', project.id, 'assignments']">Team</a>
-                  <a class="text-button" [routerLink]="['/projects', project.id, 'design-part']">Design Part</a>
+                  <a class="text-button" [routerLink]="['/projects', project.id, 'design-part']">Mechanical Parts</a>
+                  <a class="text-button" [routerLink]="['/projects', project.id, 'electrical']">Electrical Parts</a>
                 </td>
               </tr>
             }

@@ -92,13 +92,13 @@
         @if (isProjectDataWorkspace()) {
           <nav class="project-data-breadcrumb" aria-label="Breadcrumb">
             @if (projectHeaderFlow() === 'design-part') {
-              <a routerLink="/designs">Design</a>
+              <a routerLink="/designs">Mechanical</a>
               <span aria-hidden="true">/</span>
               <a routerLink="/projects">Projects</a>
               <span aria-hidden="true">/</span>
               <span>{{ projectHeaderName() }}</span>
               <span aria-hidden="true">/</span>
-              <span class="project-data-breadcrumb-current">Design Part</span>
+              <span class="project-data-breadcrumb-current">Mechanical parts</span>
             } @else {
               <a [routerLink]="projectHeaderWorkflowLink()">{{ projectHeaderWorkflowLabel() }}</a>
               <span aria-hidden="true">/</span>
@@ -131,16 +131,16 @@
               @if (canCreateMainAssemblyFromHeader()) {
                 <button type="button" (click)="startMainAssemblyFromHeader()">Add main assembly</button>
               }
-              <a [routerLink]="['/projects', projectId, 'electrical']">Electrical Design</a>
-              <a [routerLink]="['/projects', projectId, 'electrical', 'purchase']">Electrical Purchase</a>
-              <a [routerLink]="['/projects', projectId, 'electrical', 'manufacturing']">Electrical Manufacturing</a>
-              <a [routerLink]="['/projects', projectId, 'electrical', 'stock']">Electrical Stock</a>
-              <a [routerLink]="['/projects', projectId, 'electrical', 'assembly']">Electrical Assembly</a>
+              <a [routerLink]="['/projects', projectId, 'electrical']">Design</a>
+              <a [routerLink]="['/projects', projectId, 'electrical', 'purchase']">Purchase</a>
+              <a [routerLink]="['/projects', projectId, 'electrical', 'manufacturing']">Manufacturing</a>
+              <a [routerLink]="['/projects', projectId, 'electrical', 'stock']">Stock</a>
+              <a [routerLink]="['/projects', projectId, 'electrical', 'assembly']">Assembly</a>
               <a routerLink="/features/electrical">Back to Electrical</a>
             </nav>
           } @else {
             <nav class="topbar-project-links" aria-label="Project navigation">
-              <a [routerLink]="['/projects', projectId, 'design-part']">Back to Design</a>
+              <a [routerLink]="['/projects', projectId, 'design-part']">Back to Mechanical</a>
               @if (projectHeaderFlow() !== 'assembly') {
                 <a [routerLink]="['/projects', projectId, 'assembly']">Go to Assembly</a>
               }

@@ -91,8 +91,8 @@
                   <tr [class.editing-row]="isEditing(component)"
                     [attr.title]="isEditing(component) ? null : 'Double-click to edit workflow details'"
                     (dblclick)="startEditing(component)">
-                    <td>{{ component.partNumber }}</td>
-                    <td>{{ component.partName }}</td>
+                    <td [title]="component.partNumber">{{ component.partNumber }}</td>
+                    <td [title]="component.partName">{{ component.partName }}</td>
                     <td>
                       @if (isEditing(component)) {
                         <app-supplier-autocomplete
@@ -121,7 +121,13 @@
                     </td>
                     <td>{{ component.quantity }}</td>
                     <td>{{ component.mainAssemblyNumber }}{{ component.subAssemblyNumber ? ' / ' + component.subAssemblyNumber : '' }}</td>
-                    <td>
+                    <td class="status-cell"
+                      [class.status-not-requested]="!isEditing(component)
+                        && (component.quotationStatus === null || component.quotationStatus === 'NOT_REQUESTED')"
+                      [class.status-requested]="!isEditing(component)
+                        && component.quotationStatus === 'REQUESTED'"
+                      [class.status-received]="!isEditing(component)
+                        && component.quotationStatus === 'RECEIVED'">
                       @if (isEditing(component)) {
                         <select name="quotationStatus" [ngModel]="draft.quotationStatus"
                           (ngModelChange)="updateQuotationStatus($event)" required>
@@ -130,10 +136,7 @@
                           }
                         </select>
                       } @else {
-                        <span class="status-badge"
-                          [class.status-not-requested]="component.quotationStatus === null || component.quotationStatus === 'NOT_REQUESTED'"
-                          [class.status-requested]="component.quotationStatus === 'REQUESTED'"
-                          [class.status-received]="component.quotationStatus === 'RECEIVED'">
+                        <span class="quotation-status-label">
                           {{ statusLabel(component.quotationStatus ?? 'NOT_REQUESTED', quotationStatuses) }}
                         </span>
                       }
@@ -177,7 +180,11 @@
                         {{ component.finalPrice === null ? '—' : (component.finalPrice | number:'1.2-2') + ' INR' }}
                       }
                     </td>
-                    <td>
+                    <td class="status-cell"
+                      [class.status-not-released]="!isEditing(component)
+                        && (component.purchaseOrderStatus === null || component.purchaseOrderStatus === 'NOT_RELEASED')"
+                      [class.status-released]="!isEditing(component)
+                        && component.purchaseOrderStatus === 'RELEASED'">
                       @if (isEditing(component)) {
                         <select name="purchaseOrderStatus" [ngModel]="draft.purchaseOrderStatus"
                           (ngModelChange)="updatePurchaseOrderStatus($event)" required>
@@ -186,9 +193,7 @@
                           }
                         </select>
                       } @else {
-                        <span class="status-badge"
-                          [class.status-not-released]="component.purchaseOrderStatus === null || component.purchaseOrderStatus === 'NOT_RELEASED'"
-                          [class.status-released]="component.purchaseOrderStatus === 'RELEASED'">
+                        <span class="purchase-order-status-label">
                           {{ statusLabel(component.purchaseOrderStatus ?? 'NOT_RELEASED', purchaseOrderStatuses) }}
                         </span>
                       }
@@ -218,7 +223,13 @@
                         {{ component.partReceivingDate || '—' }}
                       }
                     </td>
-                    <td>
+                    <td class="status-cell"
+                      [class.status-not-received]="!isEditing(component)
+                        && (component.partReceivedStatus === null || component.partReceivedStatus === 'NOT_RECEIVED')"
+                      [class.status-partially-received]="!isEditing(component)
+                        && component.partReceivedStatus === 'PARTIALLY_RECEIVED'"
+                      [class.status-received]="!isEditing(component)
+                        && component.partReceivedStatus === 'RECEIVED'">
                       @if (isEditing(component)) {
                         <select name="partReceivedStatus" [ngModel]="draft.partReceivedStatus"
                           (ngModelChange)="updatePartReceivedStatus($event)" required>
@@ -227,15 +238,17 @@
                           }
                         </select>
                       } @else {
-                        <span class="status-badge"
-                          [class.status-not-received]="component.partReceivedStatus === null || component.partReceivedStatus === 'NOT_RECEIVED'"
-                          [class.status-partially-received]="component.partReceivedStatus === 'PARTIALLY_RECEIVED'"
-                          [class.status-received]="component.partReceivedStatus === 'RECEIVED'">
+                        <span>
                           {{ statusLabel(component.partReceivedStatus ?? 'NOT_RECEIVED', partReceivedStatuses) }}
                         </span>
                       }
                     </td>
-                    <td>
+                    <td class="status-cell"
+                      [class.status-pending]="!isEditing(component)
+                        && (component.qualityStatus === null || component.qualityStatus === 'PENDING')"
+                      [class.status-ok]="!isEditing(component) && component.qualityStatus === 'OK'"
+                      [class.status-not-ok]="!isEditing(component) && component.qualityStatus === 'NOT_OK'"
+                      [class.status-rework]="!isEditing(component) && component.qualityStatus === 'REWORK'">
                       @if (isEditing(component)) {
                         <select name="qualityStatus" [(ngModel)]="draft.qualityStatus" required>
                           @for (status of qualityStatuses; track status.value) {
@@ -243,11 +256,7 @@
                           }
                         </select>
                       } @else {
-                        <span class="status-badge"
-                          [class.status-pending]="component.qualityStatus === null || component.qualityStatus === 'PENDING'"
-                          [class.status-ok]="component.qualityStatus === 'OK'"
-                          [class.status-not-ok]="component.qualityStatus === 'NOT_OK'"
-                          [class.status-rework]="component.qualityStatus === 'REWORK'">
+                        <span>
                           {{ statusLabel(component.qualityStatus ?? 'PENDING', qualityStatuses) }}
                         </span>
                       }
