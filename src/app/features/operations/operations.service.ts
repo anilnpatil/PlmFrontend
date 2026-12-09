@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 
 import { environment } from '../../environment';
 
@@ -57,8 +57,51 @@ export interface ProcurementWorkflowRequest {
   qualityStatus: QualityStatus;
 }
 
+interface ElectricalProcurementComponent {
+  electricalPartId: number;
+  workflowId: number | null;
+  partNumber: string;
+  partName: string;
+  supplierId: number | null;
+  supplierName: string | null;
+  quantity: number;
+  mainAssemblyNumber: string;
+  mainAssemblyName: string;
+  subAssemblyNumber: string | null;
+  subAssemblyName: string | null;
+  description: string | null;
+  filePath: string | null;
+  quotationStatus: QuotationStatus | null;
+  quotationRequestedDate: string | null;
+  quotationReceivedDate: string | null;
+  quotationPrice: number | null;
+  negotiationPrice: number | null;
+  finalPrice: number | null;
+  currencyCode: string;
+  purchaseOrderStatus: PurchaseOrderStatus | null;
+  purchaseOrderReleasedDate: string | null;
+  leadTimeDays: number | null;
+  partReceivingDate: string | null;
+  partReceivedStatus: PartReceivedStatus | null;
+  qualityStatus: QualityStatus | null;
+}
+
 export interface ProjectStockComponent {
   designPartId: number;
+  stockItemId: number | null;
+  partNumber: string;
+  partName: string;
+  quantity: number;
+  mainAssemblyNumber: string;
+  subAssemblyNumber: string | null;
+  description: string | null;
+  filePath: string | null;
+  totalWeightKg: number | null;
+  availabilityStatus: AvailabilityStatus;
+}
+
+interface ElectricalStockComponent {
+  electricalPartId: number;
   stockItemId: number | null;
   partNumber: string;
   partName: string;
@@ -89,6 +132,24 @@ export interface AssemblyComponent {
   filePath: string | null;
   quantity: number;
   modeOfPurchase: 'PURCHASE' | 'MANUFACTURE' | 'STOCK' | null;
+  assemblyStartDate: string | null;
+  assemblyCompleteDate: string | null;
+  assemblyStatus: AssemblyStatus;
+}
+
+export interface ElectricalAssemblyComponent {
+  electricalPartId: number;
+  mainAssemblyId: number;
+  mainAssemblyNumber: string;
+  mainAssemblyName: string;
+  subAssemblyId: number | null;
+  subAssemblyNumber: string | null;
+  subAssemblyName: string | null;
+  partNumber: string;
+  partName: string;
+  filePath: string | null;
+  quantity: number;
+  modeOfPurchase: 'PURCHASE' | 'MANUFACTURE' | 'STOCK';
   assemblyStartDate: string | null;
   assemblyCompleteDate: string | null;
   assemblyStatus: AssemblyStatus;
@@ -128,6 +189,40 @@ export class OperationsService {
     );
   }
 
+  electricalPurchaseComponents(projectId: number): Observable<ProcurementComponent[]> {
+    return this.http.get<ElectricalProcurementComponent[]>(
+      `${this.electricalProjectUrl(projectId)}/purchase/components`,
+    ).pipe(map((items) => items.map((item) => this.toProcurementComponent(item))));
+  }
+
+  updateElectricalPurchaseComponent(
+    projectId: number,
+    electricalPartId: number,
+    request: ProcurementWorkflowRequest,
+  ): Observable<ProcurementComponent> {
+    return this.http.put<ElectricalProcurementComponent>(
+      `${this.electricalProjectUrl(projectId)}/purchase/components/${electricalPartId}`,
+      request,
+    ).pipe(map((item) => this.toProcurementComponent(item)));
+  }
+
+  electricalManufacturingComponents(projectId: number): Observable<ProcurementComponent[]> {
+    return this.http.get<ElectricalProcurementComponent[]>(
+      `${this.electricalProjectUrl(projectId)}/manufacturing/components`,
+    ).pipe(map((items) => items.map((item) => this.toProcurementComponent(item))));
+  }
+
+  updateElectricalManufacturingComponent(
+    projectId: number,
+    electricalPartId: number,
+    request: ProcurementWorkflowRequest,
+  ): Observable<ProcurementComponent> {
+    return this.http.put<ElectricalProcurementComponent>(
+      `${this.electricalProjectUrl(projectId)}/manufacturing/components/${electricalPartId}`,
+      request,
+    ).pipe(map((item) => this.toProcurementComponent(item)));
+  }
+
   projectStockComponents(projectId: number): Observable<ProjectStockComponent[]> {
     return this.http.get<ProjectStockComponent[]>(`${this.projectUrl(projectId)}/stock/components`);
   }
@@ -141,6 +236,23 @@ export class OperationsService {
       `${this.projectUrl(projectId)}/stock/components/${designPartId}`,
       request,
     );
+  }
+
+  electricalStockComponents(projectId: number): Observable<ProjectStockComponent[]> {
+    return this.http.get<ElectricalStockComponent[]>(
+      `${this.electricalProjectUrl(projectId)}/stock/components`,
+    ).pipe(map((items) => items.map((item) => this.toProjectStockComponent(item))));
+  }
+
+  updateElectricalStock(
+    projectId: number,
+    electricalPartId: number,
+    request: ProjectStockUpdateRequest,
+  ): Observable<ProjectStockComponent> {
+    return this.http.put<ElectricalStockComponent>(
+      `${this.electricalProjectUrl(projectId)}/stock/components/${electricalPartId}`,
+      request,
+    ).pipe(map((item) => this.toProjectStockComponent(item)));
   }
 
   assemblyComponents(projectId: number): Observable<AssemblyComponent[]> {
@@ -167,7 +279,51 @@ export class OperationsService {
     );
   }
 
+  electricalAssemblyComponents(projectId: number): Observable<ElectricalAssemblyComponent[]> {
+    return this.http.get<ElectricalAssemblyComponent[]>(
+      `${this.electricalProjectUrl(projectId)}/assembly/components`,
+    );
+  }
+
+  startElectricalAssemblyComponent(
+    projectId: number,
+    electricalPartId: number,
+  ): Observable<ElectricalAssemblyComponent> {
+    return this.http.post<ElectricalAssemblyComponent>(
+      `${this.electricalProjectUrl(projectId)}/assembly/components/${electricalPartId}/start`,
+      null,
+    );
+  }
+
+  completeElectricalAssemblyComponent(
+    projectId: number,
+    electricalPartId: number,
+  ): Observable<ElectricalAssemblyComponent> {
+    return this.http.post<ElectricalAssemblyComponent>(
+      `${this.electricalProjectUrl(projectId)}/assembly/components/${electricalPartId}/complete`,
+      null,
+    );
+  }
+
+  private toProcurementComponent(item: ElectricalProcurementComponent): ProcurementComponent {
+    return {
+      ...item,
+      designPartId: item.electricalPartId,
+    };
+  }
+
+  private toProjectStockComponent(item: ElectricalStockComponent): ProjectStockComponent {
+    return {
+      ...item,
+      designPartId: item.electricalPartId,
+    };
+  }
+
   private projectUrl(projectId: number): string {
     return `${environment.apiBaseUrl}/api/projects/${projectId}`;
+  }
+
+  private electricalProjectUrl(projectId: number): string {
+    return `${this.projectUrl(projectId)}/electrical`;
   }
 }

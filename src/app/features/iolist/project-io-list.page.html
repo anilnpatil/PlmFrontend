@@ -1,0 +1,67 @@
+<section class="io-list-page">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a routerLink="/features/electrical">Electrical dashboard</a>
+    <span>/</span>
+    <span>IO List</span>
+  </nav>
+
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">{{ project()?.projectNumber || 'PROJECT IO LIST' }}</p>
+      <h1>{{ project()?.projectName || 'IO List' }}</h1>
+      <p>{{ project()?.customerName || 'Project input/output listing' }}</p>
+    </div>
+    <a class="secondary-button" routerLink="/features/electrical">Back to projects</a>
+  </header>
+
+  @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
+
+  @if (loading()) {
+    <section class="empty-state" role="status">Loading IO List…</section>
+  } @else if (project()) {
+    <section class="sheet-panel" aria-label="Project IO List editor">
+      <div class="sheet-toolbar">
+        <p>Paste cells copied from Excel or Google Sheets into any cell. Use the first row for column headings if needed.</p>
+        <div class="sheet-actions">
+          <button class="secondary-button" type="button" [disabled]="saving()" (click)="addRow()">Add row</button>
+          <button class="secondary-button" type="button" [disabled]="saving()" (click)="addColumn()">Add column</button>
+          <button class="primary-button" type="button" [disabled]="!dirty() || saving()" (click)="save()">
+            {{ saving() ? 'Saving…' : 'Save IO List' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="sheet-scroll" role="region" aria-label="IO List spreadsheet" tabindex="0">
+        <table class="spreadsheet">
+          <thead>
+            <tr>
+              <th class="row-number" aria-label="Row number"></th>
+              @for (columnIndex of columnIndexes(); track columnIndex) {
+                <th scope="col">{{ columnLabel(columnIndex) }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of cells(); track $index; let rowIndex = $index) {
+              <tr>
+                <th class="row-number" scope="row">{{ rowIndex + 1 }}</th>
+                @for (columnIndex of columnIndexes(); track columnIndex) {
+                  <td>
+                    <input
+                      type="text"
+                      [value]="row[columnIndex]"
+                      [disabled]="saving()"
+                      [attr.aria-label]="'Row ' + (rowIndex + 1) + ', column ' + columnLabel(columnIndex)"
+                      (input)="updateCell(rowIndex, columnIndex, $event)"
+                      (paste)="pasteCells($event, rowIndex, columnIndex)" />
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</section>

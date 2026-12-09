@@ -6,6 +6,7 @@ import { ActivatedRoute } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
 import { Project, ProjectsService } from '../projects/projects.service';
+import { ElectricalService } from '../electrical/electrical.service';
 import {
   OperationsService,
   PartReceivedStatus,
@@ -27,9 +28,10 @@ import {
 
 @Directive()
 export abstract class ProcurementComponentsPageBase implements OnInit {
-  protected abstract readonly flowType: 'purchase' | 'manufacturing';
+  protected abstract readonly flowType: 'purchase' | 'manufacturing' | 'electricalPurchase' | 'electricalManufacturing';
   protected readonly operationsService = inject(OperationsService);
   protected readonly suppliersService = inject(SuppliersService);
+  private readonly electricalService = inject(ElectricalService);
   private readonly designsService = inject(DesignsService);
   private readonly projectsService = inject(ProjectsService);
   private readonly route = inject(ActivatedRoute);
@@ -125,19 +127,35 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
   }
 
   protected get heading(): string {
-    return this.flowType === 'purchase' ? 'Purchase components' : 'Manufacturing components';
+    switch (this.flowType) {
+      case 'purchase': return 'Purchase components';
+      case 'manufacturing': return 'Manufacturing components';
+      case 'electricalPurchase': return 'Electrical Purchase components';
+      case 'electricalManufacturing': return 'Electrical Manufacturing components';
+    }
   }
 
   protected get operationsRoute(): string {
-    return this.flowType === 'purchase' ? '/features/purchase' : '/features/manufacturing';
+    switch (this.flowType) {
+      case 'purchase': return '/features/purchase';
+      case 'manufacturing': return '/features/manufacturing';
+      case 'electricalPurchase':
+      case 'electricalManufacturing': return '/features/electrical';
+    }
   }
 
   protected get flowLabel(): string {
-    return this.flowType === 'purchase' ? 'Purchase' : 'Manufacturing';
+    return this.flowType === 'purchase' || this.flowType === 'electricalPurchase'
+      ? 'Purchase' : 'Manufacturing';
+  }
+
+  protected get isElectricalFlow(): boolean {
+    return this.flowType === 'electricalPurchase' || this.flowType === 'electricalManufacturing';
   }
 
   protected get supplierType(): SupplierServiceType {
-    return this.flowType === 'purchase' ? 'PURCHASE' : 'MANUFACTURING';
+    return this.flowType === 'purchase' || this.flowType === 'electricalPurchase'
+      ? 'PURCHASE' : 'MANUFACTURING';
   }
 
   protected startEditing(component: ProcurementComponent): void {
@@ -269,7 +287,7 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     popup.opener = null;
     this.error.set('');
     this.message.set('');
-    this.designsService.partFile(this.projectId, component.designPartId, false).subscribe({
+    this.componentFile(component, false).subscribe({
       next: (file) => {
         const url = URL.createObjectURL(file);
         popup.location.href = url;
@@ -285,7 +303,7 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
   protected downloadComponentFile(component: ProcurementComponent): void {
     this.error.set('');
     this.message.set('');
-    this.designsService.partFile(this.projectId, component.designPartId, true).subscribe({
+    this.componentFile(component, true).subscribe({
       next: (file) => {
         const url = URL.createObjectURL(file);
         const anchor = document.createElement('a');
@@ -304,7 +322,9 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     const fallback =
       'Unable to access the server file. Check that the file exists and the application server can read it.';
     if (error instanceof HttpErrorResponse && error.status === 403) {
-      this.error.set('You need Purchase read access to open or download this design file.');
+      this.error.set(this.isElectricalFlow
+        ? 'You need Electrical read access to open or download this electrical file.'
+        : 'You need Purchase read access to open or download this design file.');
       return;
     }
     if (error instanceof HttpErrorResponse && error.error instanceof Blob) {
@@ -366,7 +386,11 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     this.message.set('');
     const update = this.flowType === 'purchase'
       ? this.operationsService.updatePurchaseComponent(this.projectId, designPartId, this.draft)
-      : this.operationsService.updateManufacturingComponent(this.projectId, designPartId, this.draft);
+      : this.flowType === 'manufacturing'
+        ? this.operationsService.updateManufacturingComponent(this.projectId, designPartId, this.draft)
+        : this.flowType === 'electricalPurchase'
+          ? this.operationsService.updateElectricalPurchaseComponent(this.projectId, designPartId, this.draft)
+          : this.operationsService.updateElectricalManufacturingComponent(this.projectId, designPartId, this.draft);
     update.subscribe({
       next: (updated) => {
         this.components.update((components) => components.map((component) =>
@@ -387,7 +411,11 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     this.error.set('');
     const components = this.flowType === 'purchase'
       ? this.operationsService.purchaseComponents(this.projectId)
-      : this.operationsService.manufacturingComponents(this.projectId);
+      : this.flowType === 'manufacturing'
+        ? this.operationsService.manufacturingComponents(this.projectId)
+        : this.flowType === 'electricalPurchase'
+          ? this.operationsService.electricalPurchaseComponents(this.projectId)
+          : this.operationsService.electricalManufacturingComponents(this.projectId);
     forkJoin({
       project: this.projectsService.getProject(this.projectId),
       components,
@@ -439,6 +467,12 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
       qualityStatus: 'PENDING',
     };
   }
+
+  private componentFile(component: ProcurementComponent, download: boolean) {
+    return this.isElectricalFlow
+      ? this.electricalService.partFile(this.projectId, component.designPartId, download)
+      : this.designsService.partFile(this.projectId, component.designPartId, download);
+  }
 }
 
 @Component({
@@ -459,4 +493,24 @@ export class PurchaseComponentsPage extends ProcurementComponentsPageBase {
 })
 export class ManufacturingComponentsPage extends ProcurementComponentsPageBase {
   protected override readonly flowType = 'manufacturing' as const;
+}
+
+@Component({
+  selector: 'app-electrical-purchase-components-page',
+  imports: [DecimalPipe, FormsModule, SupplierAutocompleteComponent, SupplierFormComponent],
+  templateUrl: './procurement-components.page.html',
+  styleUrl: './operational-components.page.scss',
+})
+export class ElectricalPurchaseComponentsPage extends ProcurementComponentsPageBase {
+  protected override readonly flowType = 'electricalPurchase' as const;
+}
+
+@Component({
+  selector: 'app-electrical-manufacturing-components-page',
+  imports: [DecimalPipe, FormsModule, SupplierAutocompleteComponent, SupplierFormComponent],
+  templateUrl: './procurement-components.page.html',
+  styleUrl: './operational-components.page.scss',
+})
+export class ElectricalManufacturingComponentsPage extends ProcurementComponentsPageBase {
+  protected override readonly flowType = 'electricalManufacturing' as const;
 }

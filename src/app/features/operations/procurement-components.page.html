@@ -51,7 +51,14 @@
   } @else if (components().length === 0) {
     <section class="panel empty-state">
       <h2>No components ready</h2>
-      <p>Parts assigned to {{ flowType }} appear here after their Design status is set to Ready to purchase.</p>
+      <p>
+        @if (isElectricalFlow) {
+          Electrical parts assigned to {{ flowLabel.toLowerCase() }} appear here after their electrical status
+          is set to Ready to purchase.
+        } @else {
+          Parts assigned to {{ flowLabel.toLowerCase() }} appear here after their Design status is set to Ready to purchase.
+        }
+      </p>
     </section>
   } @else if (filteredComponents().length === 0) {
     <section class="panel empty-state">
@@ -72,7 +79,7 @@
               <thead>
                 <tr>
                   <th>Part number</th><th>Part name</th><th>Supplier name</th>
-                  <th>Design file</th><th>Quantity</th><th>Assembly</th>
+                  <th>{{ isElectricalFlow ? 'Electrical file' : 'Design file' }}</th><th>Quantity</th><th>Assembly</th>
                   <th>Quotation status</th><th>Quotation price</th><th>Quotation requested date</th>
                   <th>Quotation received date</th><th>Negotiation price</th><th>Final price</th>
                   <th>PO released status</th><th>PO released date</th><th>Lead time</th>

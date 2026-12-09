@@ -420,14 +420,14 @@ input:focus-visible {
   padding: 12px 18px 14px;
 }
 
-.workspace-shell.design-register-shell {
+.workspace-shell.register-workspace-shell {
   height: 100vh;
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
 }
 
-.workspace-shell.design-register-shell .main-content.design-workspace-content {
+.workspace-shell.register-workspace-shell .main-content.register-workspace-content {
   display: flex;
   min-height: 0;
   flex-direction: column;
@@ -646,7 +646,7 @@ input:focus-visible {
   padding: 37px 44px 42px;
 }
 
-.main-content.design-workspace-content {
+.main-content.register-workspace-content {
   width: 100%;
   max-width: none;
   padding: 4px 14px 12px;
@@ -1569,7 +1569,7 @@ input:focus-visible {
 .design-parts-page .bulk-part-review-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 30;
+  z-index: 110;
   display: grid;
   place-items: center;
   padding: 20px;
@@ -1682,5 +1682,214 @@ input:focus-visible {
     width: 100%;
     flex: 1 1 100%;
     flex-wrap: wrap;
+  }
+}
+
+.electrical-workspace .file-browser-backdrop {
+  position: fixed;
+  z-index: 35;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(22 32 51 / 50%);
+}
+
+.electrical-workspace .file-browser {
+  display: flex;
+  width: min(760px, 100%);
+  max-height: min(700px, 90vh);
+  min-height: 300px;
+  flex-direction: column;
+  overflow: hidden;
+  margin: 0;
+  box-shadow: 0 18px 60px rgb(16 32 64 / 20%);
+}
+
+.electrical-workspace .file-browser-header,
+.electrical-workspace .file-browser-location,
+.electrical-workspace .file-browser-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.electrical-workspace .file-browser-header h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.electrical-workspace .file-browser-header .eyebrow {
+  margin-bottom: 5px;
+  color: #32857e;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+
+.electrical-workspace .file-browser-root {
+  margin-top: 16px;
+}
+
+.electrical-workspace .file-browser-location {
+  justify-content: flex-start;
+  margin-top: 10px;
+  color: #526075;
+  font-size: 11px;
+}
+
+.electrical-workspace .file-browser-location span {
+  overflow-wrap: anywhere;
+}
+
+.electrical-workspace .file-browser-list {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  margin: 12px 0;
+  border: 1px solid #d5dde7;
+  border-radius: 6px;
+}
+
+.electrical-workspace .file-browser-entry {
+  display: flex;
+  width: 100%;
+  min-height: 38px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 0;
+  border-bottom: 1px solid #e8ecf2;
+  color: #344158;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+}
+
+.electrical-workspace .folder-entry,
+.electrical-workspace .file-entry-select {
+  cursor: pointer;
+}
+
+.electrical-workspace .file-browser-entry:hover {
+  background: #f4faf9;
+}
+
+.electrical-workspace .file-entry-kind {
+  min-width: 42px;
+  color: #64728a;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.electrical-workspace .file-entry-select input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #16877e;
+}
+
+.electrical-workspace .file-browser-status {
+  margin: 0;
+  padding: 20px;
+  color: #64728a;
+  font-size: 12px;
+  text-align: center;
+}
+
+.electrical-workspace .file-browser-actions {
+  padding-top: 10px;
+  border-top: 1px solid #e1e6ee;
+  color: #64728a;
+  font-size: 11px;
+}
+
+.electrical-workspace .bulk-part-review-backdrop {
+  position: fixed;
+  z-index: 110;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(22 32 51 / 55%);
+}
+
+.electrical-workspace .bulk-part-review {
+  display: flex;
+  width: min(1500px, 100%);
+  height: min(78vh, 760px);
+  min-height: 320px;
+  max-height: min(900px, 94vh);
+  flex-direction: column;
+  margin: 0;
+  overflow: hidden;
+  box-shadow: 0 18px 60px rgb(16 32 64 / 20%);
+}
+
+.electrical-workspace .bulk-part-review > h2 {
+  margin: 0 0 4px;
+}
+
+.electrical-workspace .bulk-part-review > .field-help {
+  margin: 0;
+}
+
+.electrical-workspace .bulk-part-review form {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.electrical-workspace .bulk-part-scroll {
+  min-height: 0;
+  max-height: none;
+  flex: 1 1 auto;
+  margin-top: 12px;
+}
+
+.electrical-workspace .bulk-part-table {
+  min-width: 1800px;
+}
+
+.electrical-workspace .bulk-part-table input,
+.electrical-workspace .bulk-part-table select,
+.electrical-workspace .bulk-part-table textarea {
+  min-width: 110px;
+}
+
+.electrical-workspace .bulk-part-table textarea {
+  min-width: 170px;
+}
+
+.electrical-workspace .bulk-part-table .review-file-path {
+  min-width: 160px;
+  max-width: 260px;
+  overflow-wrap: anywhere;
+}
+
+.electrical-workspace .bulk-part-review-footer {
+  padding-top: 8px;
+  background: #fff;
+}
+
+.electrical-workspace .bulk-part-review-footer .field-help {
+  margin: 0;
+}
+
+.electrical-workspace .bulk-part-review-footer .form-actions {
+  margin-top: 8px;
+}
+
+@media (max-width: 700px) {
+  .electrical-workspace .file-browser-backdrop {
+    padding: 10px;
+  }
+
+  .electrical-workspace .bulk-part-review-backdrop {
+    padding: 10px;
   }
 }

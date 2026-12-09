@@ -1,0 +1,534 @@
+<section class="electrical-workspace">
+  @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
+
+  @if (fileBrowserOpen()) {
+    <div class="file-browser-backdrop">
+      <section class="file-browser panel" role="dialog" aria-modal="true" aria-labelledby="file-browser-title">
+        <header class="file-browser-header">
+          <div>
+            <p class="eyebrow">PROJECT FILES</p>
+            <h2 id="file-browser-title">
+              {{ fileBrowserPurpose() === 'bulk-parts'
+                ? 'Choose electrical part files' : 'Choose a file for this electrical part' }}
+            </h2>
+            @if (fileBrowserPurpose() === 'bulk-parts') {
+              <p class="field-help">Select one or more files, then review each part before saving.</p>
+            }
+          </div>
+          <button class="secondary-button" type="button" (click)="closeFileBrowser()">Close</button>
+        </header>
+        @if (fileBrowser(); as browser) {
+          @if (browser.roots.length > 0) {
+            <label class="file-browser-root">
+              Browse in project folder
+              <select [value]="browser.selectedRootId" (change)="changeServerRoot($event)">
+                @for (root of browser.roots; track root.id) {
+                  <option [value]="root.id">{{ root.path }}</option>
+                }
+              </select>
+            </label>
+          }
+          <div class="file-browser-location">
+            <button class="secondary-button" type="button"
+              [disabled]="browser.parentDirectory === null || fileBrowserLoading()"
+              (click)="goToParentFolder()">Up one folder</button>
+            <span>{{ selectedRootPath() }}{{ browser.currentDirectory ? '\\' + browser.currentDirectory : '' }}</span>
+          </div>
+        }
+        @if (fileBrowserError()) { <p class="notice error" role="alert">{{ fileBrowserError() }}</p> }
+        @if (fileBrowserLoading()) {
+          <p class="file-browser-status" role="status">Loading server files…</p>
+        } @else if (fileBrowser(); as browser) {
+          <div class="file-browser-list">
+            @for (entry of browser.entries; track entry.relativePath) {
+              @if (entry.directory) {
+                <button class="file-browser-entry folder-entry" type="button"
+                  (click)="openServerFolder(entry.relativePath)">
+                  <span class="file-entry-kind">Folder</span><span>{{ entry.name }}</span>
+                </button>
+              } @else {
+                <label class="file-browser-entry file-entry-select">
+                  <input
+                    [type]="fileBrowserPurpose() === 'bulk-parts' ? 'checkbox' : 'radio'"
+                    name="electricalServerFile"
+                    [checked]="isServerFileSelected(entry)"
+                    (change)="toggleServerFile(entry, $event)" />
+                  <span class="file-entry-kind">File</span><span>{{ entry.name }}</span>
+                </label>
+              }
+            } @empty {
+              <p class="file-browser-status">This folder contains no accessible files or folders.</p>
+            }
+          </div>
+          <div class="file-browser-actions">
+            <span>
+              {{ fileBrowserPurpose() === 'bulk-parts'
+                ? selectedServerFiles().size + ' file(s) selected'
+                : (selectedServerFiles().size === 1 ? '1 file selected' : 'No file selected') }}
+            </span>
+            <button class="primary-button" type="button"
+              [disabled]="fileBrowserPurpose() === 'bulk-parts'
+                ? selectedServerFiles().size === 0
+                : selectedServerFiles().size !== 1"
+              (click)="useSelectedServerFiles()">
+              {{ fileBrowserPurpose() === 'bulk-parts' ? 'Review selected files' : 'Use selected file' }}
+            </button>
+          </div>
+        }
+      </section>
+    </div>
+  }
+
+  @if (bulkPartReviewOpen()) {
+    <div class="bulk-part-review-backdrop">
+      <section class="panel bulk-part-review" role="dialog" aria-modal="true"
+        aria-labelledby="bulk-part-review-title">
+        <h2 id="bulk-part-review-title">
+          Review {{ bulkPartDrafts().length === 1 ? 'part' : 'selected parts' }}
+        </h2>
+        <p class="field-help">
+          Review or edit each selected file’s assembly and electrical part details before saving.
+        </p>
+        @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+        <form #bulkPartForm="ngForm" (ngSubmit)="saveBulkParts(bulkPartForm)">
+          <div class="register-scroll bulk-part-scroll">
+            <table class="register-table bulk-part-table" aria-label="Review selected electrical parts">
+              <thead>
+                <tr>
+                  <th>File name</th>
+                  <th>File path</th>
+                  <th>Assembly</th>
+                  <th>Part number</th>
+                  <th>Part name</th>
+                  <th>Quantity</th>
+                  <th>Description</th>
+                  <th>Make</th>
+                  <th>Mode of purchase</th>
+                  <th>Part status</th>
+                  <th>Start date</th>
+                  <th>Completed date</th>
+                  <th>Remove</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (draft of bulkPartDrafts(); track draft.filePath; let index = $index) {
+                  <tr>
+                    <td class="review-file-path" [title]="draft.fileName">{{ draft.fileName }}</td>
+                    <td class="review-file-path" [title]="draft.filePath">{{ draft.filePath }}</td>
+                    <td>
+                      <select [name]="'bulkAssembly-' + index" [ngModel]="draft.assemblyId"
+                        (ngModelChange)="onBulkAssemblyChange(draft, $event)" required>
+                        @for (assembly of assemblies(); track assembly.id) {
+                          <option [ngValue]="assembly.id">
+                            {{ assembly.assemblyNumber }} {{ assembly.name }} (Main assembly)
+                          </option>
+                          @for (subAssembly of assembly.subAssemblies; track subAssembly.id) {
+                            <option [ngValue]="subAssembly.id">
+                              {{ subAssembly.assemblyNumber }} {{ subAssembly.name }}
+                              ({{ assembly.assemblyNumber }})
+                            </option>
+                          }
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <input [name]="'bulkPartNumber-' + index" [(ngModel)]="draft.partNumber"
+                        required maxlength="50" />
+                    </td>
+                    <td>
+                      <input [name]="'bulkPartName-' + index" [(ngModel)]="draft.partName"
+                        required maxlength="120" />
+                    </td>
+                    <td>
+                      <input type="number" [name]="'bulkQuantity-' + index" [(ngModel)]="draft.quantity"
+                        required min="0.001" step="0.001" />
+                    </td>
+                    <td>
+                      <textarea [name]="'bulkDescription-' + index" [(ngModel)]="draft.description"
+                        maxlength="2000" rows="2"></textarea>
+                    </td>
+                    <td>
+                      <input [name]="'bulkMake-' + index" [(ngModel)]="draft.make" maxlength="100" />
+                    </td>
+                    <td>
+                      <select [name]="'bulkMode-' + index" [(ngModel)]="draft.modeOfPurchase" required>
+                        @for (mode of purchaseModes; track mode.value) {
+                          <option [ngValue]="mode.value">{{ mode.label }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <select [name]="'bulkStatus-' + index" [ngModel]="draft.partStatus"
+                        (ngModelChange)="onBulkPartStatusChange(draft, $event)" required>
+                        @for (status of partStatuses; track status.value) {
+                          <option [ngValue]="status.value">{{ status.label }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td>{{ draft.startDate || '—' }}</td>
+                    <td>{{ draft.completedDate || '—' }}</td>
+                    <td>
+                      <button class="table-action" type="button" [disabled]="saving()"
+                        (click)="removeBulkPart(index)">Remove</button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="13" class="empty-register-cell">No files selected.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="bulk-part-review-footer">
+            <p class="field-help">
+              Start date is set to today when saved. Completed date is set when status becomes Ready to purchase.
+            </p>
+            <div class="form-actions">
+              <button class="primary-button" type="submit"
+                [disabled]="bulkPartForm.invalid || saving() || bulkPartDrafts().length === 0">
+                {{ saving() ? 'Saving…' : bulkPartDrafts().length === 1 ? 'Save part' : 'Save selected parts' }}
+              </button>
+              <button class="secondary-button" type="button" [disabled]="saving()"
+                (click)="cancelBulkPartReview()">Cancel</button>
+            </div>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+
+  @if (editor(); as current) {
+    @if (current.kind === 'assembly' || current.id === undefined) {
+    <section class="panel editor" aria-labelledby="editor-heading">
+      <h2 id="editor-heading">
+        {{ current.id ? 'Edit' : 'Add' }} electrical {{ current.kind === 'assembly' ? 'assembly' : 'part' }}
+      </h2>
+      <form #electricalForm="ngForm" (ngSubmit)="saveEditor()">
+        @if (current.kind === 'assembly') {
+          <div class="form-grid">
+            <label>
+              Assembly number
+              <input name="assemblyNumber" required maxlength="50" [(ngModel)]="current.assemblyNumber" />
+            </label>
+            <label>
+              Name
+              <input name="name" required maxlength="120" [(ngModel)]="current.name" />
+            </label>
+            <label class="full-width">
+              Description
+              <textarea name="description" maxlength="2000" [(ngModel)]="current.description"></textarea>
+            </label>
+          </div>
+        } @else {
+          <div class="form-grid">
+            <label>
+              Part number
+              <input name="partNumber" required maxlength="50" [(ngModel)]="current.partNumber" />
+            </label>
+            <label>
+              Part name
+              <input name="partName" required maxlength="120" [(ngModel)]="current.partName" />
+            </label>
+            <label>
+              Quantity
+              <input name="quantity" type="number" min="0.001" step="0.001" required
+                [(ngModel)]="current.quantity" />
+            </label>
+            <label>
+              Make
+              <input name="make" maxlength="100" [(ngModel)]="current.make" />
+            </label>
+            <label>
+              Mode of purchase
+              <select name="modeOfPurchase" required [(ngModel)]="current.modeOfPurchase">
+                @for (mode of purchaseModes; track mode.value) {
+                  <option [ngValue]="mode.value">{{ mode.label }}</option>
+                }
+              </select>
+            </label>
+            <label>
+              Part status
+              <select name="partStatus" required [ngModel]="current.partStatus"
+                (ngModelChange)="onPartStatusChange(current, $event)">
+                @for (status of partStatuses; track status.value) {
+                  <option [ngValue]="status.value">{{ status.label }}</option>
+                }
+              </select>
+            </label>
+            <label class="full-width">
+              Description
+              <textarea name="partDescription" maxlength="2000" [(ngModel)]="current.description"></textarea>
+            </label>
+            <label class="full-width">
+              File path
+              <div class="path-input-row">
+                <input name="filePath" maxlength="2048" placeholder="Browse or enter a server file path"
+                  [(ngModel)]="current.filePath" (blur)="autofillPartFromPath(current)" />
+                <button class="secondary-button" type="button" [disabled]="saving()"
+                  (click)="browseFilesFromForm()">Browse server</button>
+              </div>
+              <small class="field-help">Selecting or entering a path fills the part number and name from its file name.</small>
+            </label>
+            <label>
+              Start date
+              <input name="startDate" type="date" readonly [(ngModel)]="current.startDate" />
+            </label>
+            <label>
+              Completed date
+              <input name="completedDate" type="date" readonly [(ngModel)]="current.completedDate" />
+            </label>
+          </div>
+        }
+        <div class="form-actions">
+          <button type="button" class="secondary-button" [disabled]="saving()" (click)="cancelEditor()">Cancel</button>
+          <button type="submit" class="primary-button" [disabled]="saving() || electricalForm.invalid">
+            {{ saving() ? 'Saving…' : 'Save' }}
+          </button>
+        </div>
+      </form>
+    </section>
+    }
+  }
+
+  @if (loading()) {
+    <section class="panel empty-state" role="status">Loading Electrical workspace…</section>
+  } @else if (!error() && assemblies().length === 0) {
+    <section class="panel empty-state">
+      <h2>No electrical assemblies yet</h2>
+      <p>Start this project’s electrical register by adding a main assembly.</p>
+      @if (canUpdate()) {
+        <button class="primary-button" type="button" (click)="addMainAssembly()">Add main assembly</button>
+      }
+    </section>
+  } @else if (!error()) {
+    <p class="field-help register-help">
+      Main assemblies, subassemblies, and their electrical parts are grouped below.
+    </p>
+    <div class="register-scroll">
+      <form class="register-form" #registerForm="ngForm" (ngSubmit)="saveInlinePart(registerForm)"
+        (keydown.enter)="saveInlinePartFromKeyboard($event, registerForm)">
+      <table class="register-table" aria-label="Electrical register">
+          <thead>
+            <tr class="register-title-row">
+              <th colspan="14">{{ project()?.projectName ?? 'Project' }} Project Electrical list</th>
+            </tr>
+            <tr>
+              <th scope="col">Main assembly</th>
+              <th scope="col">Subassembly</th>
+              <th scope="col">Part number</th>
+              <th scope="col">Part name</th>
+              <th scope="col">Quantity</th>
+              <th scope="col">Description</th>
+              <th scope="col">Make</th>
+              <th scope="col">Mode of purchase</th>
+              <th scope="col">Part status</th>
+              <th scope="col">Created by</th>
+              <th scope="col">File path</th>
+              <th scope="col">Start date</th>
+              <th scope="col">Completed date</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          @for (assembly of assemblies(); track assembly.id) {
+            <tbody>
+              @for (row of rowsFor(assembly.id); track $index) {
+                <tr [class.subassembly-part-row]="row.subAssembly !== null"
+                  [class.direct-part-row]="row.subAssembly === null"
+                  [class.editable-part-row]="row.part !== null && canEditPart(row.part)"
+                  [class.locked-ready-part-row]="row.part?.partStatus === 'READY_TO_PURCHASE' && !auth.isSystemAdmin()"
+                  [class.editing-row]="row.part !== null && editingPart(row.part.id) !== null"
+                  [attr.title]="row.part && canEditPart(row.part) && editingPart(row.part.id) === null
+                    ? 'Double-click to edit part details'
+                    : row.part?.partStatus === 'READY_TO_PURCHASE' && !auth.isSystemAdmin()
+                      ? 'Only an administrator can edit parts marked Ready to purchase'
+                    : null"
+                  (dblclick)="row.part && editPart(row.part, $event)">
+                  @if (row.mainAssemblyFirst) {
+                    <th class="main-assembly-cell" scope="rowgroup" [attr.rowspan]="row.mainAssemblyRowSpan">
+                      <strong>{{ assembly.assemblyNumber }}</strong>
+                      <span>{{ assembly.name }}</span>
+                      @if (assembly.description) { <small>{{ assembly.description }}</small> }
+                      @if (canUpdate()) {
+                        <details class="action-menu">
+                          <summary aria-label="Main assembly actions"><span aria-hidden="true">⋯</span></summary>
+                          <div class="action-menu-items">
+                            <button type="button" (click)="editAssembly(assembly); closeAssemblyMenu($event)">Edit</button>
+                            <button type="button" (click)="addSubAssembly(assembly.id); closeAssemblyMenu($event)">
+                              Add subassembly
+                            </button>
+                            <button type="button" (click)="addPart(assembly.id); closeAssemblyMenu($event)">Add part</button>
+                            <button type="button"
+                              (click)="addPartFromFile(assembly.id); closeAssemblyMenu($event)">Add part from file</button>
+                            @if (canDeleteAssembly(assembly)) {
+                              <button type="button" class="danger-text"
+                                (click)="requestDeleteAssembly(assembly); closeAssemblyMenu($event)">Delete</button>
+                            }
+                          </div>
+                        </details>
+                      }
+                    </th>
+                  }
+                  @if (row.subAssemblyFirst) {
+                    <td class="subassembly-cell" [attr.rowspan]="row.subAssemblyRowSpan">
+                      @if (row.subAssembly; as subAssembly) {
+                        <strong>{{ subAssembly.assemblyNumber }}</strong>
+                        <span>{{ subAssembly.name }}</span>
+                        @if (subAssembly.description) { <small>{{ subAssembly.description }}</small> }
+                        @if (canUpdate()) {
+                          <details class="action-menu">
+                            <summary aria-label="Subassembly actions"><span aria-hidden="true">⋯</span></summary>
+                            <div class="action-menu-items">
+                              <button type="button"
+                                (click)="editAssembly(subAssembly); closeAssemblyMenu($event)">Edit</button>
+                              <button type="button"
+                                (click)="addPart(subAssembly.id); closeAssemblyMenu($event)">Add part</button>
+                              <button type="button"
+                                (click)="addPartFromFile(subAssembly.id); closeAssemblyMenu($event)">Add part from file</button>
+                              @if (canDeleteAssembly(subAssembly)) {
+                                <button type="button" class="danger-text"
+                                  (click)="requestDeleteAssembly(subAssembly); closeAssemblyMenu($event)">Delete</button>
+                              }
+                            </div>
+                          </details>
+                        }
+                      } @else {
+                        <span class="direct-parts-label">Direct parts</span>
+                      }
+                    </td>
+                  }
+                  @if (row.part; as part) {
+                    <td class="part-number-cell">
+                      @if (editingPart(part.id); as draft) {
+                        <input name="editPartNumber" required maxlength="50" [(ngModel)]="draft.partNumber" />
+                      } @else { {{ part.partNumber }} }
+                    </td>
+                    <td class="part-name-cell">
+                      @if (editingPart(part.id); as draft) {
+                        <input name="editPartName" required maxlength="120" [(ngModel)]="draft.partName" />
+                      } @else { {{ part.partName }} }
+                    </td>
+                    <td class="quantity-cell">
+                      @if (editingPart(part.id); as draft) {
+                        <input name="editQuantity" type="number" min="0.001" step="0.001" required
+                          [(ngModel)]="draft.quantity" />
+                      } @else { {{ part.quantity }} }
+                    </td>
+                    <td class="description-cell">
+                      @if (editingPart(part.id); as draft) {
+                        <textarea name="editDescription" maxlength="2000" rows="2"
+                          [(ngModel)]="draft.description"></textarea>
+                      } @else { {{ part.description || '—' }} }
+                    </td>
+                    <td>
+                      @if (editingPart(part.id); as draft) {
+                        <input name="editMake" maxlength="100" [(ngModel)]="draft.make" />
+                      } @else { {{ part.make || '—' }} }
+                    </td>
+                    <td>
+                      @if (editingPart(part.id); as draft) {
+                        <select name="editModeOfPurchase" required [(ngModel)]="draft.modeOfPurchase">
+                          @for (mode of purchaseModes; track mode.value) {
+                            <option [ngValue]="mode.value">{{ mode.label }}</option>
+                          }
+                        </select>
+                      } @else { {{ modeOfPurchaseLabel(part.modeOfPurchase) }} }
+                    </td>
+                    <td>
+                      @if (editingPart(part.id); as draft) {
+                        <select name="editPartStatus" required [ngModel]="draft.partStatus"
+                          (ngModelChange)="onPartStatusChange(draft, $event)">
+                          @for (status of partStatuses; track status.value) {
+                            <option [ngValue]="status.value">{{ status.label }}</option>
+                          }
+                        </select>
+                      } @else {
+                        <span class="part-status" [class.status-not-started]="part.partStatus === 'NOT_STARTED'"
+                          [class.status-in-progress]="part.partStatus === 'IN_PROGRESS'"
+                          [class.status-ready]="part.partStatus === 'READY_TO_PURCHASE'">
+                          {{ partStatusLabel(part.partStatus) }}
+                        </span>
+                      }
+                    </td>
+                    <td>{{ part.createdBy }}</td>
+                    <td class="file-path">
+                      @if (editingPart(part.id); as draft) {
+                        <div class="path-input-row">
+                          <input name="editFilePath" maxlength="2048" aria-label="File path"
+                            [(ngModel)]="draft.filePath" (blur)="autofillPartFromPath(draft)" />
+                          <button class="table-action" type="button" [disabled]="saving()"
+                            (click)="browseFilesFromForm()">Browse</button>
+                        </div>
+                      } @else if (part.filePath) {
+                        <span class="full-file-path" [title]="part.filePath">{{ part.filePath }}</span>
+                        <div class="file-actions">
+                          <button class="table-action" type="button" (click)="openPartFile(part)">Open</button>
+                          <button class="table-action" type="button" (click)="downloadPartFile(part)">Download</button>
+                        </div>
+                      } @else { <span class="muted-value">—</span> }
+                    </td>
+                    <td>
+                      @if (editingPart(part.id); as draft) {
+                        <input name="editStartDate" type="date" readonly [(ngModel)]="draft.startDate" />
+                      } @else { {{ part.startDate || '—' }} }
+                    </td>
+                    <td>
+                      @if (editingPart(part.id); as draft) {
+                        <input name="editCompletedDate" type="date" readonly [(ngModel)]="draft.completedDate" />
+                      } @else { {{ part.completedDate || '—' }} }
+                    </td>
+                    <td class="row-actions">
+                      @if (canEditPart(part)) {
+                        @if (editingPart(part.id)) {
+                          <button type="submit" class="table-action primary-action"
+                            [disabled]="registerForm.invalid || saving()">
+                            {{ saving() ? 'Saving…' : 'Save' }}
+                          </button>
+                          <button type="button" class="table-action" [disabled]="saving()" (click)="cancelEditor()">
+                            Cancel
+                          </button>
+                        } @else {
+                          <button type="button" class="table-action" (click)="editPart(part)">Edit</button>
+                          <button type="button" class="table-action danger-action"
+                            (click)="requestDeletePart(part)">Delete</button>
+                        }
+                      } @else if (part.partStatus === 'READY_TO_PURCHASE' && !auth.isSystemAdmin()) {
+                        <span class="muted-value" title="Only an administrator can edit this part">Admin only</span>
+                      } @else {
+                        <span class="muted-value">—</span>
+                      }
+                    </td>
+                  } @else {
+                    <td colspan="12" class="empty-register-cell">
+                      No parts have been added to this {{ row.subAssembly ? 'subassembly' : 'assembly' }} yet.
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          }
+      </table>
+      </form>
+    </div>
+  }
+
+  @if (pendingDelete(); as deletion) {
+    <div class="dialog-backdrop">
+      <section class="dialog-card" role="alertdialog" aria-modal="true" aria-labelledby="delete-heading">
+        <h2 id="delete-heading">Delete electrical {{ deletion.kind }}?</h2>
+        <p><strong>{{ deletion.label }}</strong> will be permanently removed.</p>
+        @if (deletion.kind === 'assembly' && deletion.relatedCount > 0) {
+          <p class="field-help">
+            This will also remove {{ deletion.relatedCount }} related
+            {{ deletion.relatedCount === 1 ? 'record' : 'records' }}.
+          </p>
+        }
+        <div class="form-actions">
+          <button type="button" class="secondary-button" [disabled]="saving()" (click)="cancelDelete()">Cancel</button>
+          <button type="button" class="danger-button" [disabled]="saving()" (click)="deletePendingItem()">
+            {{ saving() ? 'Deleting…' : 'Delete' }}
+          </button>
+        </div>
+      </section>
+    </div>
+  }
+</section>

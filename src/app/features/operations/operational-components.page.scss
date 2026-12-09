@@ -22,8 +22,12 @@
 .workspace-header h1 { margin: 0 0 6px; font-size: 25px; }
 .workspace-header p { margin: 0; color: #64728a; font-size: 13px; }
 .eyebrow { margin: 0 0 6px !important; color: #5267a9 !important; font-size: 11px !important; font-weight: 700; letter-spacing: .08em; }
-.primary-button, .secondary-button { display: inline-flex; min-height: 34px; align-items: center; justify-content: center; padding: 7px 11px; border: 1px solid #cbd5e1; border-radius: 7px; color: #334155; background: #fff; font: inherit; font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.primary-button, .secondary-button, .electrical-workflow-button { display: inline-flex; min-height: 34px; align-items: center; justify-content: center; padding: 7px 11px; border: 1px solid #cbd5e1; border-radius: 7px; color: #334155; background: #fff; font: inherit; font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer; }
 .primary-button { border-color: #4057a5; color: #fff; background: #4057a5; }
+.primary-button:hover { border-color: #334889; background: #334889; }
+.electrical-workflow-button { border-color: #16877e; color: #fff; background: #16877e; }
+.electrical-workflow-button:hover { border-color: #116d66; background: #116d66; }
+.electrical-workflow-button:focus-visible { outline: 3px solid #16877e55; outline-offset: 2px; }
 .panel { margin: 12px 0; padding: 14px; border: 1px solid #e1e6ee; border-radius: 9px; background: #fff; }
 .editor h2 { margin: 0 0 12px; font-size: 17px; }
 .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -40,6 +44,9 @@ input, select { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid 
 .project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
 .project-card h2 { margin: 0 0 6px; font-size: 16px; }
 .project-card p { margin: 0; color: #64728a; font-size: 12px; }
+.project-card .form-actions { flex-wrap: wrap; }
+.project-card .form-actions.electrical-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.project-card .electrical-actions > a { width: 100%; min-width: 0; min-height: 36px; padding: 7px 5px; font-size: 11px; white-space: nowrap; }
 .component-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; gap: 10px 12px; margin: 0 0 14px; padding: 10px 12px; border-block: 1px solid #d5dde7; background: #f3f6fa; }
 .procurement-page .component-filters { flex: 0 0 auto; }
 .component-filters label { min-width: 0; gap: 3px; font-size: 10px; }
@@ -79,9 +86,10 @@ input, select { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid 
 .components-table .status-not-ok { color: #a52d39; background: #fff0f1; }
 .components-table .status-rework { color: #87530a; background: #fff3d7; }
 .components-table td:first-child { font-family: Consolas, 'Courier New', monospace; font-weight: 700; white-space: nowrap; }
+.components-table tbody td { background: #fff; }
 .components-table tbody tr:not(.editing-row) { cursor: pointer; }
-.components-table tbody tr:not(.editing-row):hover { background: #f7f9fd; }
-.components-table .editing-row { background: #f1f5ff; }
+.components-table tbody tr:not(.editing-row):hover > td { background: #f7f9fd; }
+.components-table tbody tr.editing-row > td { background: #f1f5ff; }
 .components-table input, .components-table select { min-width: 105px; padding: 6px 7px; font-size: 11px; }
 .components-table input[type='date'] { min-width: 128px; }
 .components-table .design-file-cell { min-width: 220px; max-width: 300px; overflow-wrap: anywhere; }

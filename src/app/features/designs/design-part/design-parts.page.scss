@@ -114,6 +114,10 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   position: sticky;
   z-index: 4;
 }
+.register-table tbody tr th.main-assembly-cell:has(.assembly-actions[open]),
+.register-table tbody tr td.subassembly-cell:has(.assembly-actions[open]) {
+  z-index: 20;
+}
 .register-table thead tr:last-child th:nth-child(1),
 .register-table tbody tr th.main-assembly-cell {
   left: 0;

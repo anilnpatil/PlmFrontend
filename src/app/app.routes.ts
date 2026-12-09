@@ -9,7 +9,16 @@ import { DesignPartsPage } from './features/designs/design-part/design-parts.pag
 import { DesignProjectsDashboardPage } from './features/designs/design-dashboard/design-dashboard.page';
 import { DesignFileRootsPage } from './features/designs/file-roots/design-file-roots.page';
 import { ModuleDashboardPage } from './features/modules/module-dashboard.page';
-import { ManufacturingComponentsPage, PurchaseComponentsPage } from './features/operations/procurement-components.page';
+import { ElectricalDashboardPage } from './features/electrical/electrical-dashboard.page';
+import { ElectricalAssemblyPage } from './features/electrical/electrical-assembly.page';
+import { ElectricalStockPage } from './features/electrical/electrical-stock.page';
+import { ElectricalWorkspacePage } from './features/electrical/electrical-workspace.page';
+import {
+  ElectricalManufacturingComponentsPage,
+  ElectricalPurchaseComponentsPage,
+  ManufacturingComponentsPage,
+  PurchaseComponentsPage,
+} from './features/operations/procurement-components.page';
 import { ProjectOperationsPage } from './features/operations/project-operations.page';
 import { ProjectStockPage } from './features/operations/project-stock.page';
 import { MainLayoutComponent } from './layout/main-layout.component';
@@ -45,6 +54,21 @@ export const routes: Routes = [
           .then((module) => module.ProjectAssignmentsPage),
       },
       { path: 'projects/:projectId/design-part', component: DesignPartsPage },
+      {
+        path: 'projects/:projectId/io-list',
+        loadComponent: () => import('./features/iolist/project-io-list.page')
+          .then((module) => module.ProjectIoListPage),
+      },
+      {
+        path: 'projects/:projectId/electrical',
+        children: [
+          { path: '', pathMatch: 'full', component: ElectricalWorkspacePage },
+          { path: 'purchase', component: ElectricalPurchaseComponentsPage },
+          { path: 'manufacturing', component: ElectricalManufacturingComponentsPage },
+          { path: 'stock', component: ElectricalStockPage },
+          { path: 'assembly', component: ElectricalAssemblyPage },
+        ],
+      },
       { path: 'projects/:projectId/purchase', component: PurchaseComponentsPage },
       { path: 'projects/:projectId/manufacturing', component: ManufacturingComponentsPage },
       { path: 'projects/:projectId/stock', component: ProjectStockPage },
@@ -67,7 +91,7 @@ export const routes: Routes = [
       { path: 'features/manufacturing', component: ProjectOperationsPage, data: { workflow: 'manufacturing' } },
       { path: 'features/stock', component: ProjectOperationsPage, data: { workflow: 'stock' } },
       { path: 'features/assembly', component: ProjectOperationsPage, data: { workflow: 'assembly' } },
-      { path: 'features/electrical', component: ModuleDashboardPage, data: { moduleName: 'Electrical' } },
+      { path: 'features/electrical', component: ElectricalDashboardPage },
       { path: 'features/controls', component: ModuleDashboardPage, data: { moduleName: 'Controls' } },
       { path: 'features/fat', component: ModuleDashboardPage, data: { moduleName: 'FAT' } },
       { path: 'features/sat', component: ModuleDashboardPage, data: { moduleName: 'SAT' } },

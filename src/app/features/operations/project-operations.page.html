@@ -17,8 +17,21 @@
         <article class="panel project-card">
           <h2>{{ project.projectName }}</h2>
           <p>{{ project.projectNumber }} · {{ project.customerName }}</p>
-          <div class="form-actions">
-            <a class="secondary-button" [routerLink]="['/projects', project.id, flow]">{{ actionLabel }}</a>
+          <div class="form-actions"
+            [class.electrical-actions]="flow === 'purchase' || flow === 'manufacturing'
+              || flow === 'stock' || flow === 'assembly'">
+            <a class="primary-button" [routerLink]="['/projects', project.id, flow]">{{ actionLabel }}</a>
+            @if (flow === 'purchase' || flow === 'manufacturing' || flow === 'stock' || flow === 'assembly') {
+              <a class="electrical-workflow-button"
+                [routerLink]="['/projects', project.id, 'electrical', flow]">
+                Electrical {{
+                  flow === 'purchase' ? 'Purchase'
+                    : flow === 'manufacturing' ? 'Manufacturing'
+                    : flow === 'stock' ? 'Stock'
+                    : 'Assembly'
+                }}
+              </a>
+            }
           </div>
         </article>
       }

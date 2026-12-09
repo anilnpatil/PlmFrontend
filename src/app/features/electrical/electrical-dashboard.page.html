@@ -1,0 +1,46 @@
+<section class="electrical-dashboard">
+  <nav class="breadcrumbs" aria-label="Breadcrumb"><a routerLink="/">Workspace</a><span>/</span><span>Electrical</span></nav>
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">ELECTRICAL TEAM</p>
+      <h1>Electrical dashboard</h1>
+      <p>Choose a project to manage its electrical assemblies, subassemblies, and parts.</p>
+    </div>
+    <a class="secondary-button" routerLink="/projects">All projects</a>
+  </header>
+
+  @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+  @if (loading()) {
+    <section class="empty-state" role="status">Loading projects…</section>
+  } @else if (projects().length === 0) {
+    <section class="empty-state"><h2>No projects available</h2><p>Create or get assigned to a project before starting electrical work.</p></section>
+  } @else {
+    <div class="project-grid">
+      @for (project of projects(); track project.id) {
+        <article class="project-card">
+          <div class="project-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-13h-7l1-7Z" /></svg>
+          </div>
+          <p class="eyebrow">{{ project.projectNumber }}</p>
+          <h2>{{ project.projectName }}</h2>
+          <p class="customer">{{ project.customerName }}</p>
+          @if (project.projectDescription) { <p class="description">{{ project.projectDescription }}</p> }
+          <div class="project-actions">
+            <a class="primary-button" [routerLink]="['/projects', project.id, 'electrical']">
+              Open electrical
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+            </a>
+            <a class="secondary-button" [routerLink]="['/projects', project.id, 'io-list']">IO List</a>
+          </div>
+        </article>
+      }
+    </div>
+    @if (totalPages() > 1) {
+      <nav class="pagination" aria-label="Project pages">
+        <button type="button" class="secondary-button" [disabled]="page() === 0" (click)="changePage(page() - 1)">Previous</button>
+        <span>Page {{ page() + 1 }} of {{ totalPages() }}</span>
+        <button type="button" class="secondary-button" [disabled]="page() + 1 >= totalPages()" (click)="changePage(page() + 1)">Next</button>
+      </nav>
+    }
+  }
+</section>
