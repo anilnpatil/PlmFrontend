@@ -161,6 +161,9 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .register-table tbody tr.subassembly-part-row > td { background: #f5f9fd; }
 .register-table tbody tr.subassembly-part-row:nth-child(even) > td { background: #edf4fa; }
 .register-table tbody tr.direct-part-row > td { background: #fffaf4; }
+.register-table tbody tr.editable-part-row { cursor: zoom-in; }
+.register-table tbody tr.locked-ready-part-row > td { background: #f0f3f7; }
+.register-table tbody tr.locked-ready-part-row { cursor: not-allowed; }
 .main-assembly-cell {
   width: 145px;
   min-width: 145px;

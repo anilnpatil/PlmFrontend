@@ -245,7 +245,7 @@ export class DesignPartsPage {
   }
 
   protected requestDeletePart(part: DesignPart): void {
-    if (!this.permissions().canUpdateParts) {
+    if (!this.canEditPart(part)) {
       return;
     }
     this.pendingDelete.set({
@@ -435,6 +435,15 @@ export class DesignPartsPage {
     return this.authService.user()?.email ?? 'Current user unavailable';
   }
 
+  protected isSystemAdmin(): boolean {
+    return this.authService.isSystemAdmin();
+  }
+
+  protected canEditPart(part: DesignPart): boolean {
+    return this.permissions().canUpdateParts
+      && (part.partStatus !== 'READY_TO_PURCHASE' || this.isSystemAdmin());
+  }
+
   protected editPart(part: DesignPart, event?: MouseEvent): void {
     const target = event?.target;
     if (target instanceof Element && target.closest('button, a, input, select, textarea, summary')) {
@@ -447,7 +456,7 @@ export class DesignPartsPage {
       this.error.set('Save or cancel the current part before editing another part.');
       return;
     }
-    if (!this.permissions().canUpdateParts) {
+    if (!this.canEditPart(part)) {
       return;
     }
     this.clearNotices();
@@ -795,6 +804,7 @@ export class DesignPartsPage {
 
   protected updatePartStatus(part: DesignPart, value: string): void {
     if (!this.permissions().canUpdateParts
+      || (part.partStatus === 'READY_TO_PURCHASE' && !this.isSystemAdmin())
       || this.updatingPartStatuses().has(part.id)) {
       return;
     }

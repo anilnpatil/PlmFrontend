@@ -351,11 +351,15 @@
                   [class.subassembly-part-row]="row.subAssembly !== null"
                   [class.direct-part-row]="row.subAssembly === null && row.part !== null"
                   [class.empty-assembly-row]="row.part === null"
-                  [class.editable-part-row]="row.part !== null && permissions().canUpdateParts"
+                  [class.editable-part-row]="row.part !== null && canEditPart(row.part)"
+                  [class.locked-ready-part-row]="row.part?.partStatus === 'READY_TO_PURCHASE'
+                    && !isSystemAdmin()"
                   [class.editing-row]="row.part && editingPart()?.id === row.part.id"
-                  [attr.title]="row.part && permissions().canUpdateParts && editingPart()?.id !== row.part.id
+                  [attr.title]="row.part && canEditPart(row.part) && editingPart()?.id !== row.part.id
                     ? 'Double-click to edit part details'
-                    : null"
+                    : row.part?.partStatus === 'READY_TO_PURCHASE' && !isSystemAdmin()
+                      ? 'Only an administrator can edit parts marked Ready to purchase'
+                      : null"
                   (dblclick)="row.part && editPart(row.part, $event)">
                   @if (row.mainAssemblyFirst) {
                     <th scope="rowgroup" class="main-assembly-cell"
@@ -493,7 +497,7 @@
                             <option [ngValue]="status.value">{{ status.label }}</option>
                           }
                         </select>
-                      } @else if (permissions().canUpdateParts) {
+                      } @else if (canEditPart(row.part)) {
                         <select class="part-status status-select"
                           [class.status-not-started]="row.part.partStatus === 'NOT_STARTED'"
                           [class.status-in-progress]="row.part.partStatus === 'IN_PROGRESS'"
@@ -541,7 +545,7 @@
                         </button>
                         <button class="secondary-button" type="button" [disabled]="saving()"
                           (click)="cancelEditor()">Cancel</button>
-                      } @else if (permissions().canUpdateParts) {
+                      } @else if (canEditPart(row.part)) {
                         <button class="secondary-button" type="button"
                           (click)="editPart(row.part!)">Edit</button>
                         <button class="danger-button" type="button"
