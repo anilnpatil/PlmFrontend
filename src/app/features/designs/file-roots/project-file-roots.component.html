@@ -1,6 +1,7 @@
-<section class="folder-manager" aria-label="Project server folders">
+<section class="folder-manager" [attr.aria-label]="folderType() === 'ELECTRICAL'
+  ? 'Project electrical server folders' : 'Project mechanical server folders'">
   <header>
-    <h3>Server folders</h3>
+    <h3>{{ folderType() === 'ELECTRICAL' ? 'Electrical folders' : 'Mechanical folders' }}</h3>
     <span>{{ roots().length }} {{ roots().length === 1 ? 'folder' : 'folders' }}</span>
   </header>
 
@@ -9,10 +10,14 @@
 
   @if (canManage()) {
     <form class="folder-form" (ngSubmit)="addRoot()">
-      <label class="sr-only" [attr.for]="'folder-path-' + projectId()">Server folder path</label>
-      <input [id]="'folder-path-' + projectId()" name="folderPath" [ngModel]="draft()"
+      <label class="sr-only" [attr.for]="'folder-path-' + folderType() + '-' + projectId()">
+        {{ folderType() === 'ELECTRICAL' ? 'Electrical' : 'Mechanical' }} folder path
+      </label>
+      <input [id]="'folder-path-' + folderType() + '-' + projectId()" name="folderPath" [ngModel]="draft()"
         (ngModelChange)="draft.set($event)" maxlength="2048"
-        placeholder="Enter a server folder path" autocomplete="off" required />
+        [placeholder]="folderType() === 'ELECTRICAL'
+          ? 'Enter an electrical folder path' : 'Enter a mechanical folder path'"
+        autocomplete="off" required />
       <button type="submit" [disabled]="!draft().trim() || saving()">
         {{ saving() ? 'Saving…' : 'Add folder' }}
       </button>
@@ -32,6 +37,6 @@
       }
     </ul>
   } @else {
-    <p class="empty-folders">No server folders registered for this project.</p>
+    <p class="empty-folders">No {{ folderType().toLowerCase() }} folders registered for this project.</p>
   }
 </section>

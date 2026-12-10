@@ -83,6 +83,8 @@ export class MainLayoutComponent {
     'Team Assignments',
     'Mechanical',
     'Design folders',
+    'Mechanical Design Folder',
+    'Electrical Design Folder',
     'Electrical',
     'Electrical Purchase',
     'Electrical Manufacturing',
@@ -134,7 +136,8 @@ export class MainLayoutComponent {
         { label: 'Controls', icon: 'M12 3v18M3 12h18M6 6l12 12M18 6 6 18', route: '/features/controls' },
         { label: 'FAT', icon: 'M4 5h16v14H4zM8 9h8M8 13h5', route: '/features/fat' },
         { label: 'SAT', icon: 'M4 5h16v14H4zM8 9l2 2 5-5M8 15h8', route: '/features/sat' },        
-        { label: 'Design folders', icon: 'M3 7h7l2 2h9v10H3zM3 7V5h7l2 2', route: '/design-file-roots' },       
+        { label: 'Mechanical Design Folder', icon: 'M3 7h7l2 2h9v10H3zM3 7V5h7l2 2', route: '/design-file-roots' },
+        { label: 'Electrical Design Folder', icon: 'M3 7h7l2 2h9v10H3zM3 7V5h7l2 2', route: '/electrical-file-roots' },
         
       ],
     },

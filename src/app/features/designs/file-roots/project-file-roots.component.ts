@@ -2,7 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { DesignFileRoot, DesignsService } from '../designs.service';
+import { DesignFileRoot, DesignFileRootType, DesignsService } from '../designs.service';
+import { ElectricalService } from '../../electrical/electrical.service';
 
 @Component({
   selector: 'app-project-file-roots',
@@ -14,6 +15,7 @@ export class ProjectFileRootsComponent {
   readonly projectId = input.required<number>();
   readonly roots = input.required<DesignFileRoot[]>();
   readonly canManage = input.required<boolean>();
+  readonly folderType = input.required<DesignFileRootType>();
   readonly rootsChange = output<DesignFileRoot[]>();
 
   protected readonly draft = signal('');
@@ -21,7 +23,10 @@ export class ProjectFileRootsComponent {
   protected readonly error = signal('');
   protected readonly message = signal('');
 
-  constructor(private readonly designsService: DesignsService) {}
+  constructor(
+    private readonly designsService: DesignsService,
+    private readonly electricalService: ElectricalService,
+  ) {}
 
   protected addRoot(): void {
     const path = this.draft().trim();
@@ -32,7 +37,10 @@ export class ProjectFileRootsComponent {
     this.saving.set(true);
     this.error.set('');
     this.message.set('');
-    this.designsService.addFileRoot(this.projectId(), path).subscribe({
+    const request = this.folderType() === 'ELECTRICAL'
+      ? this.electricalService.addFileRoot(this.projectId(), path)
+      : this.designsService.addFileRoot(this.projectId(), path);
+    request.subscribe({
       next: (root) => {
         this.rootsChange.emit([...this.roots(), root]);
         this.draft.set('');
@@ -53,7 +61,10 @@ export class ProjectFileRootsComponent {
     this.saving.set(true);
     this.error.set('');
     this.message.set('');
-    this.designsService.removeFileRoot(this.projectId(), root.id).subscribe({
+    const request = this.folderType() === 'ELECTRICAL'
+      ? this.electricalService.removeFileRoot(this.projectId(), root.id)
+      : this.designsService.removeFileRoot(this.projectId(), root.id);
+    request.subscribe({
       next: () => {
         this.rootsChange.emit(this.roots().filter((item) => item.id !== root.id));
         this.saving.set(false);
@@ -71,7 +82,9 @@ export class ProjectFileRootsComponent {
       return fallback;
     }
     if (error.status === 403) {
-      return 'You need PARTS_UPDATE in the DESIGN area to manage project folders.';
+      return this.folderType() === 'ELECTRICAL'
+        ? 'You need ELECTRICAL_UPDATE in the ELECTRICAL_DESIGN area to manage project folders.'
+        : 'You need PARTS_UPDATE in the DESIGN area to manage project folders.';
     }
     const response = error.error as unknown;
     if (typeof response === 'object' && response !== null && 'detail' in response

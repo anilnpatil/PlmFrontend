@@ -80,6 +80,8 @@ export interface DesignFileRoot {
   path: string;
 }
 
+export type DesignFileRootType = 'MECHANICAL' | 'ELECTRICAL';
+
 export interface DesignFileRootsResponse {
   roots: DesignFileRoot[];
   canManage: boolean;

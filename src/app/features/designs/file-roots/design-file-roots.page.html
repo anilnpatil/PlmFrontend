@@ -1,12 +1,14 @@
 <section class="file-roots-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb">
-    <a routerLink="/designs">Design</a><span>/</span><span>Project folders</span>
+    <a [routerLink]="folderType === 'ELECTRICAL' ? '/features/electrical' : '/designs'">
+      {{ folderType === 'ELECTRICAL' ? 'Electrical' : 'Mechanical' }}
+    </a><span>/</span><span>Project folders</span>
   </nav>
   <header class="page-header">
     <div>
-      <p class="eyebrow">DESIGN WORKSPACE</p>
-      <h1>Project server folders</h1>
-      <p>Manage the server folders available in each project's design file picker.</p>
+      <p class="eyebrow">{{ workspaceLabel }}</p>
+      <h1>{{ folderTitle }}</h1>
+      <p>Manage the server folders available in each project's {{ folderArea }} file picker.</p>
     </div>
   </header>
 
@@ -43,14 +45,16 @@
               <h2>{{ item.project.projectName }}</h2>
               <p class="customer">{{ item.project.customerName }}</p>
             </div>
-            <a class="open-design" [routerLink]="['/projects', item.project.id, 'design-part']">Open design</a>
+            <a class="open-design" [routerLink]="projectWorkspaceLink(item.project.id)">
+              Open {{ folderArea }}
+            </a>
           </header>
-          @if (item.canAccessDesign) {
+          @if (item.canAccessFolders) {
             <app-project-file-roots [projectId]="item.project.id" [roots]="item.roots"
-              [canManage]="item.canManage"
+              [canManage]="item.canManage" [folderType]="folderType"
               (rootsChange)="updateRoots(item.project.id, $event)" />
           } @else {
-            <p class="no-access">You do not have design file access for this project.</p>
+            <p class="no-access">You do not have {{ folderArea }} file access for this project.</p>
           }
         </article>
       }

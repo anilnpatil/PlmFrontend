@@ -139,6 +139,14 @@ export class ElectricalService {
     return this.http.get<ElectricalFileRootsResponse>(`${this.projectUrl(projectId)}/file-roots`);
   }
 
+  addFileRoot(projectId: number, path: string): Observable<ElectricalFileRoot> {
+    return this.http.post<ElectricalFileRoot>(`${this.projectUrl(projectId)}/file-roots`, { path });
+  }
+
+  removeFileRoot(projectId: number, rootId: number): Observable<void> {
+    return this.http.delete<void>(`${this.projectUrl(projectId)}/file-roots/${rootId}`);
+  }
+
   browseServerFiles(
     projectId: number,
     rootId: number,

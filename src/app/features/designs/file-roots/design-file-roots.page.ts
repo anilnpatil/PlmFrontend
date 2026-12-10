@@ -1,18 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of, throwError } from 'rxjs';
 
 import { Project, ProjectsService } from '../../projects/projects.service';
 import { ProjectFileRootsComponent } from './project-file-roots.component';
-import { DesignFileRoot, DesignFileRootsResponse, DesignsService } from '../designs.service';
+import { DesignFileRoot, DesignFileRootType, DesignFileRootsResponse, DesignsService } from '../designs.service';
+import { ElectricalService } from '../../electrical/electrical.service';
 
 interface ProjectFolders {
   project: Project;
   roots: DesignFileRoot[];
   canManage: boolean;
-  canAccessDesign: boolean;
+  canAccessFolders: boolean;
 }
 
 @Component({
@@ -24,6 +25,18 @@ interface ProjectFolders {
 export class DesignFileRootsPage {
   private readonly projectsService = inject(ProjectsService);
   private readonly designsService = inject(DesignsService);
+  private readonly electricalService = inject(ElectricalService);
+  private readonly route = inject(ActivatedRoute);
+
+  protected readonly folderType: DesignFileRootType =
+    this.route.snapshot.data['folderType'] === 'ELECTRICAL' ? 'ELECTRICAL' : 'MECHANICAL';
+  protected readonly folderTitle = this.folderType === 'ELECTRICAL'
+    ? 'Electrical Design Folders'
+    : 'Mechanical Design Folders';
+  protected readonly folderArea = this.folderType === 'ELECTRICAL' ? 'electrical' : 'mechanical';
+  protected readonly workspaceLabel = this.folderType === 'ELECTRICAL'
+    ? 'ELECTRICAL DESIGN WORKSPACE'
+    : 'MECHANICAL DESIGN WORKSPACE';
 
   protected readonly projects = signal<ProjectFolders[]>([]);
   protected readonly loading = signal(true);
@@ -78,7 +91,7 @@ export class DesignFileRootsPage {
           return;
         }
         forkJoin(result.content.map((project) =>
-          this.designsService.fileRoots(project.id).pipe(
+          this.loadFileRoots(project.id).pipe(
             map((response) => this.toProjectFolders(project, response, true)),
             catchError((error: unknown) => {
               if (error instanceof HttpErrorResponse && error.status === 403) {
@@ -105,16 +118,28 @@ export class DesignFileRootsPage {
     });
   }
 
+  protected projectWorkspaceLink(projectId: number): (string | number)[] {
+    return this.folderType === 'ELECTRICAL'
+      ? ['/projects', projectId, 'electrical']
+      : ['/projects', projectId, 'design-part'];
+  }
+
+  private loadFileRoots(projectId: number) {
+    return this.folderType === 'ELECTRICAL'
+      ? this.electricalService.fileRoots(projectId)
+      : this.designsService.fileRoots(projectId);
+  }
+
   private toProjectFolders(
     project: Project,
     result: DesignFileRootsResponse,
-    canAccessDesign: boolean,
+    canAccessFolders: boolean,
   ): ProjectFolders {
     return {
       project,
       roots: result.roots,
       canManage: result.canManage,
-      canAccessDesign,
+      canAccessFolders,
     };
   }
 
