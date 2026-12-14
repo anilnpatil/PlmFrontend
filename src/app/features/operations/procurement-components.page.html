@@ -12,6 +12,15 @@
         <input type="search" [ngModel]="supplierFilter()"
           (ngModelChange)="supplierFilter.set($event)" [ngModelOptions]="{standalone: true}" />
       </label>
+      <label>Make
+        <select [ngModel]="makeFilter()"
+          (ngModelChange)="makeFilter.set($event)" [ngModelOptions]="{standalone: true}">
+          <option value="">All makes</option>
+          @for (make of makeOptions(); track make.value) {
+            <option [value]="make.value">{{ make.label }}</option>
+          }
+        </select>
+      </label>
       <label>Main assembly name or number
         <input type="search" [ngModel]="mainAssemblyFilter()"
           (ngModelChange)="mainAssemblyFilter.set($event)" [ngModelOptions]="{standalone: true}" />
@@ -80,10 +89,13 @@
                 <tr>
                   <th>Part number</th><th>Part name</th><th>Supplier name</th>
                   <th>{{ isElectricalFlow ? 'Electrical file' : 'Design file' }}</th><th>Quantity</th><th>Assembly</th>
-                  <th>Quotation status</th><th>Quotation price</th><th>Quotation requested date</th>
-                  <th>Quotation received date</th><th>Negotiation price</th><th>Final price</th>
+                  <th>Make</th>
+                  <th>Quotation status</th><th>Quotation number</th>
+                  <th>Quotation Unit Price</th>
+                  <th>Quotation requested date</th><th>Quotation received date</th>
+                  <th>Negotiation Unit Price</th><th>Final price</th>
                   <th>PO released status</th><th>PO released date</th><th>Lead time</th>
-                  <th>Part received date</th><th>Received status</th><th>Quality</th><th>Action</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -121,16 +133,17 @@
                     </td>
                     <td>{{ component.quantity }}</td>
                     <td>{{ component.mainAssemblyNumber }}{{ component.subAssemblyNumber ? ' / ' + component.subAssemblyNumber : '' }}</td>
+                    <td>{{ component.make || '—' }}</td>
                     <td class="status-cell"
-                      [class.status-not-requested]="!isEditing(component)
-                        && (component.quotationStatus === null || component.quotationStatus === 'NOT_REQUESTED')"
-                      [class.status-requested]="!isEditing(component)
-                        && component.quotationStatus === 'REQUESTED'"
-                      [class.status-received]="!isEditing(component)
-                        && component.quotationStatus === 'RECEIVED'">
+                        [class.status-not-requested]="(isEditing(component) ? draft.quotationStatus : component.quotationStatus ?? 'NOT_REQUESTED') === 'NOT_REQUESTED'"
+                        [class.status-requested]="(isEditing(component) ? draft.quotationStatus : component.quotationStatus) === 'REQUESTED'"
+                        [class.status-received]="(isEditing(component) ? draft.quotationStatus : component.quotationStatus) === 'RECEIVED'">
                       @if (isEditing(component)) {
                         <select name="quotationStatus" [ngModel]="draft.quotationStatus"
-                          (ngModelChange)="updateQuotationStatus($event)" required>
+                            (ngModelChange)="updateQuotationStatus($event)" required
+                            [class.status-not-requested]="draft.quotationStatus === 'NOT_REQUESTED'"
+                            [class.status-requested]="draft.quotationStatus === 'REQUESTED'"
+                            [class.status-received]="draft.quotationStatus === 'RECEIVED'">
                           @for (status of quotationStatuses; track status.value) {
                             <option [ngValue]="status.value">{{ status.label }}</option>
                           }
@@ -143,7 +156,20 @@
                     </td>
                     <td>
                       @if (isEditing(component)) {
-                        <input type="number" name="quotationPrice" [(ngModel)]="draft.quotationPrice" min="0" step="0.01" />
+                        <input type="text" name="quotationNumber" [(ngModel)]="draft.quotationNumber"
+                          maxlength="100" [attr.aria-label]="'Quotation number for ' + component.partNumber"
+                          [disabled]="draft.quotationStatus !== 'RECEIVED'"
+                          [required]="draft.purchaseOrderStatus === 'RELEASED'" />
+                      } @else {
+                        {{ component.quotationNumber || '—' }}
+                      }
+                    </td>
+                    <td>
+                      @if (isEditing(component)) {
+                        <input type="number" name="quotationPrice" [(ngModel)]="draft.quotationPrice" min="0" step="0.01"
+                          [attr.aria-label]="'Quotation Unit Price for ' + component.partNumber"
+                          [disabled]="draft.quotationStatus !== 'RECEIVED'"
+                          [required]="draft.purchaseOrderStatus === 'RELEASED'" />
                       } @else {
                         {{ component.quotationPrice === null ? '—' : (component.quotationPrice | number:'1.2-2') + ' ' + component.currencyCode }}
                       }
@@ -168,30 +194,45 @@
                     </td>
                     <td>
                       @if (isEditing(component)) {
-                        <input type="number" name="negotiationPrice" [(ngModel)]="draft.negotiationPrice" min="0" step="0.01" />
+                        <input type="number" name="negotiationPrice" [(ngModel)]="draft.negotiationPrice" min="0" step="0.01"
+                          [attr.aria-label]="'Negotiation Unit Price for ' + component.partNumber"
+                          [disabled]="draft.quotationStatus !== 'RECEIVED'"
+                          [required]="draft.purchaseOrderStatus === 'RELEASED'" />
                       } @else {
                         {{ component.negotiationPrice === null ? '—' : (component.negotiationPrice | number:'1.2-2') + ' INR' }}
                       }
                     </td>
                     <td>
                       @if (isEditing(component)) {
-                        <input type="number" name="finalPrice" [(ngModel)]="draft.finalPrice" min="0" step="0.01" />
+                        {{ finalPricePreview(component.quantity, draft.negotiationPrice) === null
+                          ? '—'
+                          : (finalPricePreview(component.quantity, draft.negotiationPrice) | number:'1.2-2') + ' ' + component.currencyCode }}
                       } @else {
                         {{ component.finalPrice === null ? '—' : (component.finalPrice | number:'1.2-2') + ' INR' }}
                       }
                     </td>
                     <td class="status-cell"
-                      [class.status-not-released]="!isEditing(component)
-                        && (component.purchaseOrderStatus === null || component.purchaseOrderStatus === 'NOT_RELEASED')"
-                      [class.status-released]="!isEditing(component)
-                        && component.purchaseOrderStatus === 'RELEASED'">
+                      [class.status-not-released]="(isEditing(component) ? draft.purchaseOrderStatus : component.purchaseOrderStatus ?? 'NOT_RELEASED') === 'NOT_RELEASED'"
+                      [class.status-released]="(isEditing(component) ? draft.purchaseOrderStatus : component.purchaseOrderStatus) === 'RELEASED'">
                       @if (isEditing(component)) {
                         <select name="purchaseOrderStatus" [ngModel]="draft.purchaseOrderStatus"
-                          (ngModelChange)="updatePurchaseOrderStatus($event)" required>
+                          (ngModelChange)="updatePurchaseOrderStatus($event)" required
+                          [class.status-not-released]="draft.purchaseOrderStatus === 'NOT_RELEASED'"
+                          [class.status-released]="draft.purchaseOrderStatus === 'RELEASED'">
                           @for (status of purchaseOrderStatuses; track status.value) {
-                            <option [ngValue]="status.value">{{ status.label }}</option>
+                            <option [ngValue]="status.value"
+                              [disabled]="status.value === 'RELEASED' && !canReleasePurchaseOrder">
+                              {{ status.label }}
+                            </option>
                           }
                         </select>
+                        @if (draft.quotationStatus !== 'RECEIVED') {
+                          <span class="field-help">Receive the quotation before releasing the PO.</span>
+                        } @else if (!canReleasePurchaseOrder) {
+                          <span class="field-help">
+                            Enter quotation number, quotation unit price, and negotiation unit price before releasing the PO.
+                          </span>
+                        }
                       } @else {
                         <span class="purchase-order-status-label">
                           {{ statusLabel(component.purchaseOrderStatus ?? 'NOT_RELEASED', purchaseOrderStatuses) }}
@@ -212,53 +253,6 @@
                         <input type="number" name="leadTimeDays" [(ngModel)]="draft.leadTimeDays" min="0" step="1" />
                       } @else {
                         {{ component.leadTimeDays === null ? '—' : component.leadTimeDays + ' days' }}
-                      }
-                    </td>
-                    <td>
-                      @if (isEditing(component)) {
-                        <input type="date" name="partReceivingDate" [(ngModel)]="draft.partReceivingDate"
-                          [attr.aria-label]="'Part received date for ' + component.partNumber"
-                          [required]="draft.partReceivedStatus !== 'NOT_RECEIVED'" />
-                      } @else {
-                        {{ component.partReceivingDate || '—' }}
-                      }
-                    </td>
-                    <td class="status-cell"
-                      [class.status-not-received]="!isEditing(component)
-                        && (component.partReceivedStatus === null || component.partReceivedStatus === 'NOT_RECEIVED')"
-                      [class.status-partially-received]="!isEditing(component)
-                        && component.partReceivedStatus === 'PARTIALLY_RECEIVED'"
-                      [class.status-received]="!isEditing(component)
-                        && component.partReceivedStatus === 'RECEIVED'">
-                      @if (isEditing(component)) {
-                        <select name="partReceivedStatus" [ngModel]="draft.partReceivedStatus"
-                          (ngModelChange)="updatePartReceivedStatus($event)" required>
-                          @for (status of partReceivedStatuses; track status.value) {
-                            <option [ngValue]="status.value">{{ status.label }}</option>
-                          }
-                        </select>
-                      } @else {
-                        <span>
-                          {{ statusLabel(component.partReceivedStatus ?? 'NOT_RECEIVED', partReceivedStatuses) }}
-                        </span>
-                      }
-                    </td>
-                    <td class="status-cell"
-                      [class.status-pending]="!isEditing(component)
-                        && (component.qualityStatus === null || component.qualityStatus === 'PENDING')"
-                      [class.status-ok]="!isEditing(component) && component.qualityStatus === 'OK'"
-                      [class.status-not-ok]="!isEditing(component) && component.qualityStatus === 'NOT_OK'"
-                      [class.status-rework]="!isEditing(component) && component.qualityStatus === 'REWORK'">
-                      @if (isEditing(component)) {
-                        <select name="qualityStatus" [(ngModel)]="draft.qualityStatus" required>
-                          @for (status of qualityStatuses; track status.value) {
-                            <option [ngValue]="status.value">{{ status.label }}</option>
-                          }
-                        </select>
-                      } @else {
-                        <span>
-                          {{ statusLabel(component.qualityStatus ?? 'PENDING', qualityStatuses) }}
-                        </span>
                       }
                     </td>
                     <td class="workflow-actions" (dblclick)="$event.stopPropagation()">

@@ -8,6 +8,7 @@ export type QuotationStatus = 'NOT_REQUESTED' | 'REQUESTED' | 'RECEIVED';
 export type PurchaseOrderStatus = 'NOT_RELEASED' | 'RELEASED';
 export type PartReceivedStatus = 'NOT_RECEIVED' | 'PARTIALLY_RECEIVED' | 'RECEIVED';
 export type QualityStatus = 'PENDING' | 'OK' | 'NOT_OK' | 'REWORK';
+export type ElectricalModeOfPurchase = 'PURCHASE' | 'MANUFACTURE' | 'STOCK';
 export type AvailabilityStatus = 'AVAILABLE' | 'UNAVAILABLE';
 export type AssemblyStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
 
@@ -16,6 +17,8 @@ export interface ProcurementComponent {
   workflowId: number | null;
   partNumber: string;
   partName: string;
+  make?: string | null;
+  modeOfPurchase?: ElectricalModeOfPurchase;
   supplierId: number | null;
   supplierName: string | null;
   quantity: number;
@@ -26,6 +29,7 @@ export interface ProcurementComponent {
   description: string | null;
   filePath: string | null;
   quotationStatus: QuotationStatus | null;
+  quotationNumber: string | null;
   quotationRequestedDate: string | null;
   quotationReceivedDate: string | null;
   quotationPrice: number | null;
@@ -44,6 +48,7 @@ export interface ProcurementWorkflowRequest {
   supplierId: number | null;
   supplierName: string | null;
   quotationStatus: QuotationStatus;
+  quotationNumber: string | null;
   quotationRequestedDate: string | null;
   quotationReceivedDate: string | null;
   quotationPrice: number | null;
@@ -52,9 +57,6 @@ export interface ProcurementWorkflowRequest {
   purchaseOrderStatus: PurchaseOrderStatus;
   purchaseOrderReleasedDate: string | null;
   leadTimeDays: number | null;
-  partReceivingDate: string | null;
-  partReceivedStatus: PartReceivedStatus;
-  qualityStatus: QualityStatus;
 }
 
 interface ElectricalProcurementComponent {
@@ -62,6 +64,8 @@ interface ElectricalProcurementComponent {
   workflowId: number | null;
   partNumber: string;
   partName: string;
+  make: string | null;
+  modeOfPurchase: ElectricalModeOfPurchase;
   supplierId: number | null;
   supplierName: string | null;
   quantity: number;
@@ -72,6 +76,7 @@ interface ElectricalProcurementComponent {
   description: string | null;
   filePath: string | null;
   quotationStatus: QuotationStatus | null;
+  quotationNumber: string | null;
   quotationRequestedDate: string | null;
   quotationReceivedDate: string | null;
   quotationPrice: number | null;
@@ -84,6 +89,22 @@ interface ElectricalProcurementComponent {
   partReceivingDate: string | null;
   partReceivedStatus: PartReceivedStatus | null;
   qualityStatus: QualityStatus | null;
+}
+
+export interface ElectricalReceiptUpdateRequest {
+  partReceivedStatus: PartReceivedStatus;
+}
+
+export interface ElectricalQualityUpdateRequest {
+  qualityStatus: QualityStatus;
+}
+
+export interface PartReceiptUpdateRequest {
+  partReceivedStatus: PartReceivedStatus;
+}
+
+export interface QualityUpdateRequest {
+  qualityStatus: QualityStatus;
 }
 
 export interface ProjectStockComponent {
@@ -132,6 +153,7 @@ export interface AssemblyComponent {
   filePath: string | null;
   quantity: number;
   modeOfPurchase: 'PURCHASE' | 'MANUFACTURE' | 'STOCK' | null;
+  partReceivingDate: string | null;
   assemblyStartDate: string | null;
   assemblyCompleteDate: string | null;
   assemblyStatus: AssemblyStatus;
@@ -150,6 +172,7 @@ export interface ElectricalAssemblyComponent {
   filePath: string | null;
   quantity: number;
   modeOfPurchase: 'PURCHASE' | 'MANUFACTURE' | 'STOCK';
+  partReceivingDate: string | null;
   assemblyStartDate: string | null;
   assemblyCompleteDate: string | null;
   assemblyStatus: AssemblyStatus;
@@ -189,6 +212,36 @@ export class OperationsService {
     );
   }
 
+  projectStoreComponents(projectId: number): Observable<ProcurementComponent[]> {
+    return this.http.get<ProcurementComponent[]>(`${this.projectUrl(projectId)}/store/components`);
+  }
+
+  updateProjectReceipt(
+    projectId: number,
+    designPartId: number,
+    request: PartReceiptUpdateRequest,
+  ): Observable<ProcurementComponent> {
+    return this.http.put<ProcurementComponent>(
+      `${this.projectUrl(projectId)}/store/components/${designPartId}`,
+      request,
+    );
+  }
+
+  projectQualityComponents(projectId: number): Observable<ProcurementComponent[]> {
+    return this.http.get<ProcurementComponent[]>(`${this.projectUrl(projectId)}/quality/components`);
+  }
+
+  updateProjectQuality(
+    projectId: number,
+    designPartId: number,
+    request: QualityUpdateRequest,
+  ): Observable<ProcurementComponent> {
+    return this.http.put<ProcurementComponent>(
+      `${this.projectUrl(projectId)}/quality/components/${designPartId}`,
+      request,
+    );
+  }
+
   electricalPurchaseComponents(projectId: number): Observable<ProcurementComponent[]> {
     return this.http.get<ElectricalProcurementComponent[]>(
       `${this.electricalProjectUrl(projectId)}/purchase/components`,
@@ -202,6 +255,40 @@ export class OperationsService {
   ): Observable<ProcurementComponent> {
     return this.http.put<ElectricalProcurementComponent>(
       `${this.electricalProjectUrl(projectId)}/purchase/components/${electricalPartId}`,
+      request,
+    ).pipe(map((item) => this.toProcurementComponent(item)));
+  }
+
+  electricalReceivingComponents(projectId: number): Observable<ProcurementComponent[]> {
+    return this.http.get<ElectricalProcurementComponent[]>(
+      `${this.electricalProjectUrl(projectId)}/receiving/components`,
+    ).pipe(map((items) => items.map((item) => this.toProcurementComponent(item))));
+  }
+
+  updateElectricalReceipt(
+    projectId: number,
+    electricalPartId: number,
+    request: ElectricalReceiptUpdateRequest,
+  ): Observable<ProcurementComponent> {
+    return this.http.put<ElectricalProcurementComponent>(
+      `${this.electricalProjectUrl(projectId)}/receiving/components/${electricalPartId}`,
+      request,
+    ).pipe(map((item) => this.toProcurementComponent(item)));
+  }
+
+  electricalQualityComponents(projectId: number): Observable<ProcurementComponent[]> {
+    return this.http.get<ElectricalProcurementComponent[]>(
+      `${this.electricalProjectUrl(projectId)}/quality/components`,
+    ).pipe(map((items) => items.map((item) => this.toProcurementComponent(item))));
+  }
+
+  updateElectricalQuality(
+    projectId: number,
+    electricalPartId: number,
+    request: ElectricalQualityUpdateRequest,
+  ): Observable<ProcurementComponent> {
+    return this.http.put<ElectricalProcurementComponent>(
+      `${this.electricalProjectUrl(projectId)}/quality/components/${electricalPartId}`,
       request,
     ).pipe(map((item) => this.toProcurementComponent(item)));
   }

@@ -9,11 +9,9 @@ import { Project, ProjectsService } from '../projects/projects.service';
 import { ElectricalService } from '../electrical/electrical.service';
 import {
   OperationsService,
-  PartReceivedStatus,
   ProcurementComponent,
   ProcurementWorkflowRequest,
   PurchaseOrderStatus,
-  QualityStatus,
   QuotationStatus,
 } from './operations.service';
 import { DesignsService } from '../designs/designs.service';
@@ -40,13 +38,30 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
   protected readonly components = signal<ProcurementComponent[]>([]);
   protected readonly partFilter = signal('');
   protected readonly supplierFilter = signal('');
+  protected readonly makeFilter = signal('');
   protected readonly mainAssemblyFilter = signal('');
   protected readonly subAssemblyFilter = signal('');
+  protected readonly makeOptions = computed(() => {
+    const makes = new Map<string, string>();
+    for (const component of this.components()) {
+      const make = component.make?.trim();
+      if (make) {
+        const key = make.toLowerCase();
+        if (!makes.has(key)) {
+          makes.set(key, make);
+        }
+      }
+    }
+    return [...makes.entries()]
+      .sort(([, first], [, second]) => first.localeCompare(second))
+      .map(([value, label]) => ({ value, label }));
+  });
   protected readonly quotationFilter = signal<QuotationStatus | ''>('');
   protected readonly purchaseOrderFilter = signal<PurchaseOrderStatus | ''>('');
   protected readonly filteredComponents = computed(() => {
     const partFilter = this.partFilter().trim().toLowerCase();
     const supplierFilter = this.supplierFilter().trim().toLowerCase();
+    const makeFilter = this.makeFilter();
     const mainAssemblyFilter = this.mainAssemblyFilter().trim().toLowerCase();
     const subAssemblyFilter = this.subAssemblyFilter().trim().toLowerCase();
     const quotationFilter = this.quotationFilter();
@@ -55,6 +70,7 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     return this.components().filter((component) => {
       const part = `${component.partNumber} ${component.partName}`.toLowerCase();
       const supplier = (component.supplierName ?? '').toLowerCase();
+      const make = (component.make ?? '').trim().toLowerCase();
       const mainAssembly =
         `${component.mainAssemblyName ?? ''} ${component.mainAssemblyNumber}`.toLowerCase();
       const subAssembly =
@@ -66,6 +82,7 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
 
       return part.includes(partFilter)
         && supplier.includes(supplierFilter)
+        && (!makeFilter || make === makeFilter)
         && mainAssembly.includes(mainAssemblyFilter)
         && subAssembly.includes(subAssemblyFilter)
         && quotationMatches
@@ -82,6 +99,7 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
   protected readonly hasActiveFilters = computed(() =>
     !!this.partFilter().trim()
     || !!this.supplierFilter().trim()
+    || !!this.makeFilter()
     || !!this.mainAssemblyFilter().trim()
     || !!this.subAssemblyFilter().trim()
     || !!this.quotationFilter()
@@ -105,18 +123,6 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     { value: 'NOT_RELEASED', label: 'Not released' },
     { value: 'RELEASED', label: 'Released' },
   ];
-  protected readonly partReceivedStatuses: Array<{ value: PartReceivedStatus; label: string }> = [
-    { value: 'NOT_RECEIVED', label: 'Not received' },
-    { value: 'PARTIALLY_RECEIVED', label: 'Partially received' },
-    { value: 'RECEIVED', label: 'Received' },
-  ];
-  protected readonly qualityStatuses: Array<{ value: QualityStatus; label: string }> = [
-    { value: 'PENDING', label: 'Pending' },
-    { value: 'OK', label: 'OK' },
-    { value: 'NOT_OK', label: 'Not OK' },
-    { value: 'REWORK', label: 'Rework' },
-  ];
-
   ngOnInit(): void {
     if (!Number.isSafeInteger(this.projectId) || this.projectId < 1) {
       this.error.set('The project ID in this URL is invalid.');
@@ -172,6 +178,7 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
       supplierId: component.supplierId,
       supplierName: component.supplierName,
       quotationStatus: component.quotationStatus ?? 'NOT_REQUESTED',
+      quotationNumber: component.quotationNumber,
       quotationRequestedDate: component.quotationRequestedDate,
       quotationReceivedDate: component.quotationReceivedDate,
       quotationPrice: component.quotationPrice,
@@ -180,9 +187,6 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
       purchaseOrderStatus: component.purchaseOrderStatus ?? 'NOT_RELEASED',
       purchaseOrderReleasedDate: component.purchaseOrderReleasedDate,
       leadTimeDays: component.leadTimeDays,
-      partReceivingDate: component.partReceivingDate,
-      partReceivedStatus: component.partReceivedStatus ?? 'NOT_RECEIVED',
-      qualityStatus: component.qualityStatus ?? 'PENDING',
     };
     this.error.set('');
     this.message.set('');
@@ -210,11 +214,17 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     }
   }
 
-  protected updatePartReceivedStatus(status: PartReceivedStatus): void {
-    this.draft.partReceivedStatus = status;
-    if (status !== 'NOT_RECEIVED') {
-      this.draft.partReceivingDate = this.today();
+  protected get canReleasePurchaseOrder(): boolean {
+    if (this.draft.quotationStatus !== 'RECEIVED') {
+      return false;
     }
+    return !!this.draft.quotationNumber?.trim()
+      && this.isValidPrice(this.draft.quotationPrice)
+      && this.isValidPrice(this.draft.negotiationPrice);
+  }
+
+  private isValidPrice(price: number | null): boolean {
+    return price !== null && Number.isFinite(price) && price >= 0;
   }
 
   private today(): string {
@@ -227,6 +237,7 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
   protected clearFilters(): void {
     this.partFilter.set('');
     this.supplierFilter.set('');
+    this.makeFilter.set('');
     this.mainAssemblyFilter.set('');
     this.subAssemblyFilter.set('');
     this.quotationFilter.set('');
@@ -276,6 +287,10 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
 
   protected isEditing(component: ProcurementComponent): boolean {
     return this.selectedPartId() === component.designPartId;
+  }
+
+  protected finalPricePreview(quantity: number, negotiationUnitPrice: number | null): number | null {
+    return negotiationUnitPrice === null ? null : quantity * negotiationUnitPrice;
   }
 
   protected openComponentFile(component: ProcurementComponent): void {
@@ -376,11 +391,6 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
       this.error.set('Enter the purchase order release date.');
       return;
     }
-    if (this.draft.partReceivedStatus !== 'NOT_RECEIVED' && !this.draft.partReceivingDate) {
-      this.error.set('Enter the part receiving date.');
-      return;
-    }
-
     this.saving.set(true);
     this.error.set('');
     this.message.set('');
@@ -454,6 +464,7 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
       supplierId: null,
       supplierName: null,
       quotationStatus: 'NOT_REQUESTED',
+      quotationNumber: null,
       quotationRequestedDate: null,
       quotationReceivedDate: null,
       quotationPrice: null,
@@ -462,9 +473,6 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
       purchaseOrderStatus: 'NOT_RELEASED',
       purchaseOrderReleasedDate: null,
       leadTimeDays: null,
-      partReceivingDate: null,
-      partReceivedStatus: 'NOT_RECEIVED',
-      qualityStatus: 'PENDING',
     };
   }
 

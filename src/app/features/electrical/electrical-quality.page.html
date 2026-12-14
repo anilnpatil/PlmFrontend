@@ -1,0 +1,72 @@
+<section class="operations-page procurement-page">
+  <header class="workspace-header">
+    <div>
+      <p class="eyebrow">ELECTRICAL WORKFLOW</p>
+      <h1>Quality</h1>
+      <p>Quality staff inspect fully received parts. Parts marked OK move forward to assembly.</p>
+    </div>
+  </header>
+
+  @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
+
+  @if (loading()) {
+    <p class="panel empty-state" role="status">Loading electrical parts…</p>
+  } @else if (components().length === 0) {
+    <section class="panel empty-state">
+      <h2>No electrical parts ready for quality review</h2>
+      <p>Parts appear here after the PO is Released and the full quantity is received.</p>
+    </section>
+  } @else {
+    <div class="workflow-tables-scroll">
+      <section class="queue-section">
+        <h2>Electrical parts</h2>
+        <p class="table-hint">Only fully received parts can be inspected. Parts marked OK become assembly-ready.</p>
+        <div class="table-scroll">
+          <table class="components-table electrical-flow-simple-table" aria-label="Electrical quality">
+            <thead>
+              <tr>
+                <th>Part number</th><th>Part name</th><th>Make</th><th>Quantity</th><th>Assembly</th>
+                <th>Workflow</th><th>Received status</th><th>Part received date</th><th>Quality</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (component of components(); track component.designPartId) {
+                <tr>
+                  <td>{{ component.partNumber }}</td>
+                  <td>{{ component.partName }}</td>
+                  <td>{{ component.make || '—' }}</td>
+                  <td>{{ component.quantity }}</td>
+                  <td>{{ component.mainAssemblyNumber }}{{ component.subAssemblyNumber ? ' / ' + component.subAssemblyNumber : '' }}</td>
+                  <td>{{ component.modeOfPurchase === 'MANUFACTURE' ? 'Manufacturing' : 'Purchase' }}</td>
+                  <td><span class="status-badge status-received">Received</span></td>
+                  <td>{{ component.partReceivingDate || '—' }}</td>
+                  <td>
+                    <select [ngModel]="drafts()[component.designPartId]"
+                      (ngModelChange)="updateStatus(component.designPartId, $event)"
+                      [ngModelOptions]="{standalone: true}"
+                      [class.status-pending]="drafts()[component.designPartId] === 'PENDING'"
+                      [class.status-ok]="drafts()[component.designPartId] === 'OK'"
+                      [class.status-not-ok]="drafts()[component.designPartId] === 'NOT_OK'"
+                      [class.status-rework]="drafts()[component.designPartId] === 'REWORK'"
+                      [attr.aria-label]="'Quality status for ' + component.partNumber">
+                      @for (status of statuses; track status.value) {
+                        <option [ngValue]="status.value">{{ status.label }}</option>
+                      }
+                    </select>
+                  </td>
+                  <td class="workflow-actions">
+                    <button class="primary-button" type="button" [disabled]="isSaving(component.designPartId)"
+                      (click)="save(component)">
+                      {{ isSaving(component.designPartId) ? 'Saving…' : 'Save' }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  }
+</section>

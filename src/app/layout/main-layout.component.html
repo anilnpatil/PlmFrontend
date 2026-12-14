@@ -134,6 +134,12 @@
               <a [routerLink]="['/projects', projectId, 'electrical']">Design</a>
               <a [routerLink]="['/projects', projectId, 'electrical', 'purchase']">Purchase</a>
               <a [routerLink]="['/projects', projectId, 'electrical', 'manufacturing']">Manufacturing</a>
+              @if (auth.hasPermission('ELECTRICAL_RECEIVING_READ')) {
+                <a [routerLink]="['/projects', projectId, 'electrical', 'receiving']">Receiving</a>
+              }
+              @if (auth.hasPermission('ELECTRICAL_QUALITY_READ')) {
+                <a [routerLink]="['/projects', projectId, 'electrical', 'quality']">Quality</a>
+              }
               <a [routerLink]="['/projects', projectId, 'electrical', 'stock']">Stock</a>
               <a [routerLink]="['/projects', projectId, 'electrical', 'assembly']">Assembly</a>
               <a routerLink="/features/electrical">Back to Electrical</a>
@@ -141,6 +147,14 @@
           } @else {
             <nav class="topbar-project-links" aria-label="Project navigation">
               <a [routerLink]="['/projects', projectId, 'design-part']">Back to Mechanical</a>
+              <a [routerLink]="['/projects', projectId, 'purchase']">Purchase</a>
+              <a [routerLink]="['/projects', projectId, 'manufacturing']">Manufacturing</a>
+              @if (auth.hasPermission('STORE_RECEIPT_READ')) {
+                <a [routerLink]="['/projects', projectId, 'store']">Store</a>
+              }
+              @if (auth.hasPermission('PROJECT_QUALITY_READ')) {
+                <a [routerLink]="['/projects', projectId, 'quality']">Quality</a>
+              }
               @if (projectHeaderFlow() !== 'assembly') {
                 <a [routerLink]="['/projects', projectId, 'assembly']">Go to Assembly</a>
               }

@@ -67,6 +67,20 @@ export const routes: Routes = [
           { path: '', pathMatch: 'full', component: ElectricalWorkspacePage },
           { path: 'purchase', component: ElectricalPurchaseComponentsPage },
           { path: 'manufacturing', component: ElectricalManufacturingComponentsPage },
+          {
+            path: 'receiving',
+            loadComponent: () => import('./features/electrical/electrical-receiving.page')
+              .then((module) => module.ElectricalReceivingPage),
+            canActivate: [authGuard],
+            data: { permission: 'ELECTRICAL_RECEIVING_READ' },
+          },
+          {
+            path: 'quality',
+            loadComponent: () => import('./features/electrical/electrical-quality.page')
+              .then((module) => module.ElectricalQualityPage),
+            canActivate: [authGuard],
+            data: { permission: 'ELECTRICAL_QUALITY_READ' },
+          },
           { path: 'stock', component: ElectricalStockPage },
           { path: 'assembly', component: ElectricalAssemblyPage },
         ],
@@ -74,6 +88,20 @@ export const routes: Routes = [
       { path: 'projects/:projectId/purchase', component: PurchaseComponentsPage },
       { path: 'projects/:projectId/manufacturing', component: ManufacturingComponentsPage },
       { path: 'projects/:projectId/stock', component: ProjectStockPage },
+      {
+        path: 'projects/:projectId/store',
+        loadComponent: () => import('./features/operations/project-store.page')
+          .then((module) => module.ProjectStorePage),
+        canActivate: [authGuard],
+        data: { permission: 'STORE_RECEIPT_READ' },
+      },
+      {
+        path: 'projects/:projectId/quality',
+        loadComponent: () => import('./features/operations/project-store.page')
+          .then((module) => module.ProjectQualityPage),
+        canActivate: [authGuard],
+        data: { permission: 'PROJECT_QUALITY_READ' },
+      },
       {
         path: 'projects/:projectId/assembly',
         loadComponent: () => import('./features/operations/assembly-components.page')

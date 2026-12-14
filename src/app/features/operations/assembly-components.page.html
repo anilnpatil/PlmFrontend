@@ -41,7 +41,7 @@
                 <thead>
                   <tr>
                     <th>Part number</th><th>Part name</th><th>Design file</th>
-                    <th>Quantity</th><th>Source</th>
+                    <th>Quantity</th><th>Source</th><th>Part received date</th>
                     <th>Assembly start</th><th>Assembly complete</th><th>Assembly status</th>
                   </tr>
                 </thead>
@@ -66,6 +66,7 @@
                       </td>
                       <td>{{ component.quantity }}</td>
                       <td>{{ sourceLabel(component) }}</td>
+                      <td>{{ component.partReceivingDate || '—' }}</td>
                       <td>
                         @if (component.assemblyStartDate) {
                           {{ component.assemblyStartDate }}

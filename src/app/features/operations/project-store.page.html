@@ -1,0 +1,70 @@
+<section class="operations-page procurement-page">
+  <header class="workspace-header">
+    <div>
+      <p class="eyebrow">MECHANICAL WORKFLOW</p>
+      <h1>Store receiving</h1>
+      <p>Record the date and receipt status for purchase and manufacturing parts with a released PO.</p>
+    </div>
+  </header>
+
+  @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
+
+  @if (loading()) {
+    <p class="panel empty-state" role="status">Loading store items…</p>
+  } @else if (components().length === 0 && !error()) {
+    <section class="panel empty-state">
+      <h2>No parts ready for receiving</h2>
+      <p>Purchase and manufacturing parts appear here after their quotation is received and PO is released.</p>
+    </section>
+  } @else if (components().length > 0) {
+    <div class="workflow-tables-scroll">
+      <section class="queue-section">
+        <h2>Parts ready for receiving</h2>
+        <p class="table-hint">Only parts with a released PO are listed. Save each receipt update.</p>
+        <div class="table-scroll">
+          <table class="components-table electrical-flow-simple-table" aria-label="Mechanical store receiving">
+            <thead>
+              <tr>
+                <th>Part number</th><th>Part name</th><th>Make</th><th>Quantity</th><th>Assembly</th>
+                <th>Workflow</th><th>Received status</th><th>Part received date</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (component of components(); track component.designPartId) {
+                <tr>
+                  <td>{{ component.partNumber }}</td>
+                  <td>{{ component.partName }}</td>
+                  <td>{{ component.make || '—' }}</td>
+                  <td>{{ component.quantity }}</td>
+                  <td>{{ component.mainAssemblyNumber }}{{ component.subAssemblyNumber ? ' / ' + component.subAssemblyNumber : '' }}</td>
+                  <td>{{ flowLabel(component) }}</td>
+                  <td>
+                    <select [ngModel]="receiptDrafts()[component.designPartId]?.partReceivedStatus"
+                      (ngModelChange)="updateReceiptStatus(component.designPartId, $event)"
+                      [ngModelOptions]="{standalone: true}"
+                      [class.status-not-received]="receiptDrafts()[component.designPartId]?.partReceivedStatus === 'NOT_RECEIVED'"
+                      [class.status-partially-received]="receiptDrafts()[component.designPartId]?.partReceivedStatus === 'PARTIALLY_RECEIVED'"
+                      [class.status-received]="receiptDrafts()[component.designPartId]?.partReceivedStatus === 'RECEIVED'"
+                      [attr.aria-label]="'Received status for ' + component.partNumber">
+                      @for (status of receiptStatuses; track status.value) {
+                        <option [ngValue]="status.value">{{ status.label }}</option>
+                      }
+                    </select>
+                  </td>
+                  <td>{{ receiptDrafts()[component.designPartId]?.partReceivingDate || '—' }}</td>
+                  <td class="workflow-actions">
+                    <button class="primary-button" type="button" [disabled]="isSaving(component.designPartId)"
+                      (click)="saveReceipt(component)">
+                      {{ isSaving(component.designPartId) ? 'Saving…' : 'Save' }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  }
+</section>

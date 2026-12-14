@@ -7,7 +7,7 @@
   } @else if (components().length === 0) {
     <section class="panel empty-state">
       <h2>No electrical components ready for assembly</h2>
-      <p>Electrical purchase and manufacturing parts appear after they are fully received; electrical stock appears when available.</p>
+      <p>Electrical purchase and manufacturing parts appear after they are fully received and quality-approved; electrical stock appears when available.</p>
     </section>
   } @else {
     <section class="assembly-summary" aria-label="Electrical assembly progress summary">
@@ -41,7 +41,7 @@
                   <thead>
                     <tr>
                       <th>Part number</th><th>Part name</th><th>Electrical file</th>
-                      <th>Quantity</th><th>Source</th>
+                      <th>Quantity</th><th>Source</th><th>Part received date</th>
                       <th>Assembly start</th><th>Assembly complete</th><th>Assembly status</th>
                     </tr>
                   </thead>
@@ -66,6 +66,7 @@
                         </td>
                         <td>{{ component.quantity }}</td>
                         <td>{{ sourceLabel(component) }}</td>
+                        <td>{{ component.partReceivingDate || '—' }}</td>
                         <td>
                           @if (component.assemblyStartDate) {
                             {{ component.assemblyStartDate }}
