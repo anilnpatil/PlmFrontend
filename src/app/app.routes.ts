@@ -118,6 +118,11 @@ export const routes: Routes = [
       { path: 'electrical-file-roots', component: DesignFileRootsPage, data: { folderType: 'ELECTRICAL' } },
       { path: 'designs', component: DesignProjectsDashboardPage },
       { path: 'projects', component: ProjectsPage },
+      {
+        path: 'documents',
+        loadComponent: () => import('./features/documents/document-library.page')
+          .then((module) => module.DocumentLibraryPage),
+      },
       { path: 'features/purchase', component: ProjectOperationsPage, data: { workflow: 'purchase' } },
       { path: 'features/manufacturing', component: ProjectOperationsPage, data: { workflow: 'manufacturing' } },
       { path: 'features/stock', component: ProjectOperationsPage, data: { workflow: 'stock' } },

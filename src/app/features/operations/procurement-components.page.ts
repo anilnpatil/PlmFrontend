@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
-import { Component, Directive, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, Directive, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
 import { Project, ProjectsService } from '../projects/projects.service';
@@ -11,6 +11,10 @@ import {
   OperationsService,
   ProcurementComponent,
   ProcurementWorkflowRequest,
+  PurchaseOrderCreateRequest,
+  PurchaseOrderDiscipline,
+  PurchaseOrderDocument,
+  PurchaseOrderFlow,
   PurchaseOrderStatus,
   QuotationStatus,
 } from './operations.service';
@@ -18,6 +22,7 @@ import { DesignsService } from '../designs/designs.service';
 import { SupplierAutocompleteComponent } from '../suppliers/supplier-autocomplete.component';
 import { SupplierFormComponent } from '../suppliers/supplier-form.component';
 import {
+  Supplier,
   SupplierServiceType,
   SupplierSuggestion,
   SupplierUpsertRequest,
@@ -36,6 +41,50 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
   protected readonly projectId = Number(this.route.snapshot.paramMap.get('projectId'));
   protected readonly project = signal<Project | null>(null);
   protected readonly components = signal<ProcurementComponent[]>([]);
+  protected readonly purchaseOrderDocuments = signal<PurchaseOrderDocument[]>([]);
+  protected readonly selectedPartIds = signal<number[]>([]);
+  protected readonly selectedComponents = computed(() => {
+    const selected = new Set(this.selectedPartIds());
+    return this.components().filter((component) => selected.has(component.designPartId));
+  });
+  protected readonly selectedComponentsReady = computed(() =>
+    this.selectedComponents().length > 0
+    && this.selectedComponents().every((component) => this.purchaseOrderRequirements(component).length === 0));
+  protected readonly supplierDetails = signal<Record<number, Supplier>>({});
+  protected readonly loadingSupplierDetails = signal(false);
+  protected readonly selectedSuppliersReady = computed(() =>
+    this.groupedSelectedComponents().length > 0
+    && this.groupedSelectedComponents().every((group) => group.supplierId !== null
+      && this.supplierDetails()[group.supplierId] !== undefined
+      && this.purchaseOrderSupplierRequirements(group).length === 0));
+  protected readonly groupedSelectedComponents = computed(() => {
+    const groups = new Map<number | null, {
+      supplierName: string;
+      components: ProcurementComponent[];
+      total: number;
+    }>();
+    for (const component of this.selectedComponents()) {
+      const group = groups.get(component.supplierId) ?? {
+        supplierName: component.supplierName ?? 'Supplier not assigned',
+        components: [],
+        total: 0,
+      };
+      group.components.push(component);
+      group.total += this.purchaseOrderAmount(component);
+      groups.set(component.supplierId, group);
+    }
+    return [...groups.entries()].map(([supplierId, group]) => ({ supplierId, ...group }));
+  });
+  protected readonly selectableFilteredComponents = computed(() =>
+    this.filteredComponents().filter((component) => this.canSelectForPurchaseOrder(component)));
+  protected readonly allVisibleSelectableSelected = computed(() => {
+    const selectable = this.selectableFilteredComponents();
+    return selectable.length > 0 && selectable.every((component) =>
+      this.selectedPartIds().includes(component.designPartId));
+  });
+  protected readonly reviewOpen = signal(false);
+  protected readonly creatingPurchaseOrders = signal(false);
+  protected poDraft: PurchaseOrderCreateRequest = this.emptyPurchaseOrderDraft();
   protected readonly partFilter = signal('');
   protected readonly supplierFilter = signal('');
   protected readonly makeFilter = signal('');
@@ -132,6 +181,15 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     this.loadComponents();
   }
 
+  @HostListener('window:focus')
+  protected refreshWhenWindowFocused(): void {
+    if (this.loading() || this.saving() || this.selectedPartId() !== null
+      || this.selectedPartIds().length > 0 || this.reviewOpen() || this.creatingPurchaseOrders()) {
+      return;
+    }
+    this.loadComponents();
+  }
+
   protected get heading(): string {
     switch (this.flowType) {
       case 'purchase': return 'Purchase components';
@@ -159,9 +217,202 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     return this.flowType === 'electricalPurchase' || this.flowType === 'electricalManufacturing';
   }
 
+  protected get isPurchaseFlow(): boolean {
+    return this.flowType === 'purchase' || this.flowType === 'electricalPurchase';
+  }
+
+  protected get supportsPurchaseOrders(): boolean {
+    return true;
+  }
+
   protected get supplierType(): SupplierServiceType {
     return this.flowType === 'purchase' || this.flowType === 'electricalPurchase'
       ? 'PURCHASE' : 'MANUFACTURING';
+  }
+
+  protected get purchaseOrderDiscipline(): PurchaseOrderDiscipline {
+    return this.isElectricalFlow ? 'ELECTRICAL' : 'MECHANICAL';
+  }
+
+  protected get purchaseOrderFlow(): PurchaseOrderFlow {
+    return this.isPurchaseFlow ? 'PURCHASE' : 'MANUFACTURING';
+  }
+
+  protected canSelectForPurchaseOrder(component: ProcurementComponent): boolean {
+    return !this.savedPurchaseOrderFor(component)
+      && component.purchaseOrderStatus !== 'RELEASED'
+      && this.selectedPartId() === null;
+  }
+
+  protected savedPurchaseOrderFor(component: ProcurementComponent): PurchaseOrderDocument | undefined {
+    return this.purchaseOrderDocuments().find((document) =>
+      document.componentIds.includes(component.designPartId));
+  }
+
+  protected willReleaseSavedOrder(component: ProcurementComponent): boolean {
+    return this.draft.purchaseOrderStatus === 'RELEASED'
+      && this.savedPurchaseOrderFor(component)?.status === 'DRAFT';
+  }
+
+  protected purchaseOrderRequirements(component: ProcurementComponent): string[] {
+    const requirements: string[] = [];
+    if (component.supplierId === null) {
+      requirements.push('assign a supplier');
+    }
+    if (component.quotationStatus !== 'RECEIVED') {
+      requirements.push('mark the quotation as received');
+    }
+    if (!component.quotationNumber?.trim()) {
+      requirements.push('enter a quotation number');
+    }
+    if (component.quotationPrice === null || component.quotationPrice < 0) {
+      requirements.push('enter a valid quotation price');
+    }
+    if (component.negotiationPrice === null || component.negotiationPrice < 0) {
+      requirements.push('enter a valid negotiated price');
+    }
+    return requirements;
+  }
+
+  protected purchaseOrderSelectionHint(component: ProcurementComponent): string {
+    const savedOrder = this.savedPurchaseOrderFor(component);
+    if (savedOrder) {
+      return `Already included in saved ${this.flowLabel.toLowerCase()} order ${savedOrder.poNumber}.`;
+    }
+    if (component.purchaseOrderStatus === 'RELEASED') {
+      return `Already released on a ${this.flowLabel.toLowerCase()} order.`;
+    }
+    return 'Finish editing this component before selecting it.';
+  }
+
+  protected isComponentSelected(component: ProcurementComponent): boolean {
+    return this.selectedPartIds().includes(component.designPartId);
+  }
+
+  protected toggleComponentSelection(component: ProcurementComponent): void {
+    if (!this.canSelectForPurchaseOrder(component)) {
+      return;
+    }
+    this.selectedPartIds.update((ids) => ids.includes(component.designPartId)
+      ? ids.filter((id) => id !== component.designPartId)
+      : [...ids, component.designPartId]);
+  }
+
+  protected toggleVisibleSelection(): void {
+    const visibleIds = this.selectableFilteredComponents().map((component) => component.designPartId);
+    const visibleSet = new Set(visibleIds);
+    this.selectedPartIds.update((ids) => this.allVisibleSelectableSelected()
+      ? ids.filter((id) => !visibleSet.has(id))
+      : [...new Set([...ids, ...visibleIds])]);
+  }
+
+  protected openPurchaseOrderReview(): void {
+    if (this.selectedComponents().length === 0 || this.creatingPurchaseOrders()) {
+      return;
+    }
+    const quotationReferences: Record<number, string> = {};
+    const hsnSacByComponent: Record<number, string> = {};
+    for (const group of this.groupedSelectedComponents()) {
+      if (group.supplierId !== null) {
+        quotationReferences[group.supplierId] = [...new Set(group.components
+          .map((component) => component.quotationNumber?.trim())
+          .filter((quote): quote is string => !!quote))]
+          .join(', ');
+      }
+      for (const component of group.components) {
+        hsnSacByComponent[component.designPartId] = '';
+      }
+    }
+    this.poDraft = {
+      ...this.emptyPurchaseOrderDraft(),
+      quotationReferences,
+      hsnSacByComponent,
+    };
+    const supplierIds = [...new Set(this.groupedSelectedComponents()
+      .map((group) => group.supplierId)
+      .filter((supplierId): supplierId is number => supplierId !== null))];
+    this.supplierDetails.set({});
+    this.loadingSupplierDetails.set(supplierIds.length > 0);
+    this.reviewOpen.set(true);
+    this.error.set('');
+    if (supplierIds.length > 0) {
+      forkJoin(supplierIds.map((supplierId) => this.suppliersService.get(supplierId))).subscribe({
+        next: (suppliers) => {
+          this.supplierDetails.set(Object.fromEntries(suppliers.map((supplier) => [supplier.id, supplier])));
+          this.loadingSupplierDetails.set(false);
+        },
+        error: (error: unknown) => {
+          this.loadingSupplierDetails.set(false);
+          this.error.set(this.describeError(
+            error, `Unable to load supplier details for the ${this.flowLabel.toLowerCase()} order.`));
+        },
+      });
+    }
+  }
+
+  protected purchaseOrderSupplierRequirements(group: {
+    supplierId: number | null;
+    supplierName: string;
+    components: ProcurementComponent[];
+    total: number;
+  }): string[] {
+    if (group.supplierId === null) {
+      return ['assign a supplier'];
+    }
+    const supplier = this.supplierDetails()[group.supplierId];
+    if (!supplier) {
+      return this.loadingSupplierDetails() ? [] : ['load supplier details'];
+    }
+    const missing: string[] = [];
+    if (!supplier.address?.trim()) missing.push('address');
+    if (!supplier.phone?.trim()) missing.push('phone');
+    if (!supplier.email?.trim()) missing.push('email');
+    if (!supplier.gstin?.trim()) missing.push('GSTIN/UIN');
+    return missing;
+  }
+
+  protected closePurchaseOrderReview(): void {
+    if (!this.creatingPurchaseOrders()) {
+      this.reviewOpen.set(false);
+    }
+  }
+
+  protected savePurchaseOrderDrafts(): void {
+    const componentIds = this.selectedComponents().map((component) => component.designPartId);
+    if (componentIds.length === 0 || this.creatingPurchaseOrders()
+      || !this.selectedComponentsReady() || !this.selectedSuppliersReady()) {
+      return;
+    }
+    this.creatingPurchaseOrders.set(true);
+    this.error.set('');
+    this.message.set('');
+    this.operationsService.createPurchaseOrderDrafts(
+      this.projectId, this.purchaseOrderDiscipline, this.purchaseOrderFlow,
+      { ...this.poDraft, componentIds },
+    ).subscribe({
+      next: (documents) => {
+        this.purchaseOrderDocuments.update((existing) => [...documents, ...existing]);
+        this.selectedPartIds.set([]);
+        this.reviewOpen.set(false);
+        this.creatingPurchaseOrders.set(false);
+        this.message.set(documents.length === 1
+          ? `Draft ${documents[0].poNumber} saved to Documents.`
+          : `${documents.length} supplier orders saved to Documents.`);
+      },
+      error: (error: unknown) => {
+        this.creatingPurchaseOrders.set(false);
+        this.error.set(this.describeError(
+          error, `Unable to save the ${this.flowLabel.toLowerCase()} order draft.`));
+      },
+    });
+  }
+
+  protected selectedAmount(): number {
+    return this.selectedComponents().reduce((total, component) => total + this.purchaseOrderAmount(component), 0);
+  }
+
+  protected purchaseOrderAmount(component: ProcurementComponent): number {
+    return component.quantity * (component.negotiationPrice ?? 0);
   }
 
   protected startEditing(component: ProcurementComponent): void {
@@ -333,6 +584,34 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     });
   }
 
+  protected reviewSavedPurchaseOrder(component: ProcurementComponent): void {
+    const savedOrder = this.savedPurchaseOrderFor(component);
+    if (!savedOrder) {
+      return;
+    }
+    const popup = window.open('about:blank', '_blank');
+    if (!popup) {
+      this.error.set('Allow pop-ups to preview this purchase order PDF.');
+      return;
+    }
+    popup.opener = null;
+    this.error.set('');
+    this.message.set('');
+    this.operationsService.purchaseOrderPdf(
+      this.projectId, this.purchaseOrderDiscipline, this.purchaseOrderFlow, savedOrder.id,
+    ).subscribe({
+      next: (file) => {
+        const url = URL.createObjectURL(file);
+        popup.location.href = url;
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      },
+      error: (error: unknown) => {
+        popup.close();
+        this.error.set(this.describeError(error, 'Unable to open the saved purchase order PDF.'));
+      },
+    });
+  }
+
   private showFileError(error: unknown): void {
     const fallback =
       'Unable to access the server file. Check that the file exists and the application server can read it.';
@@ -388,8 +667,20 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
       return;
     }
     if (this.draft.purchaseOrderStatus === 'RELEASED' && !this.draft.purchaseOrderReleasedDate) {
-      this.error.set('Enter the purchase order release date.');
+      this.error.set(`Enter the ${this.flowLabel.toLowerCase()} order release date.`);
       return;
+    }
+    const component = this.components().find((item) => item.designPartId === designPartId);
+    if (component && this.willReleaseSavedOrder(component)) {
+      if (this.hasUnsavedWorkflowChanges(component)) {
+        this.error.set('Save other workflow changes before releasing the saved purchase order.');
+        return;
+      }
+      const savedOrder = this.savedPurchaseOrderFor(component);
+      if (savedOrder) {
+        this.releaseSavedOrder(savedOrder);
+        return;
+      }
     }
     this.saving.set(true);
     this.error.set('');
@@ -416,6 +707,42 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     });
   }
 
+  private hasUnsavedWorkflowChanges(component: ProcurementComponent): boolean {
+    return this.draft.supplierId !== component.supplierId
+      || this.draft.supplierName !== component.supplierName
+      || this.draft.quotationStatus !== (component.quotationStatus ?? 'NOT_REQUESTED')
+      || this.draft.quotationNumber !== component.quotationNumber
+      || this.draft.quotationRequestedDate !== component.quotationRequestedDate
+      || this.draft.quotationReceivedDate !== component.quotationReceivedDate
+      || this.draft.quotationPrice !== component.quotationPrice
+      || this.draft.negotiationPrice !== component.negotiationPrice
+      || this.draft.leadTimeDays !== component.leadTimeDays;
+  }
+
+  private releaseSavedOrder(document: PurchaseOrderDocument): void {
+    this.saving.set(true);
+    this.error.set('');
+    this.message.set('');
+    this.operationsService.releasePurchaseOrder(
+      this.projectId, this.purchaseOrderDiscipline, this.purchaseOrderFlow, document.id,
+    ).subscribe({
+      next: (released) => {
+        this.purchaseOrderDocuments.update((documents) => documents.map((item) =>
+          item.id === released.id ? released : item));
+        this.selectedPartId.set(null);
+        this.saving.set(false);
+        this.message.set(
+          `${released.poNumber} released. All ${released.lineCount} parts on it are now marked released.`);
+        this.loadComponents();
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.error.set(this.describeError(
+          error, `Unable to release the ${this.flowLabel.toLowerCase()} order ${document.poNumber}.`));
+      },
+    });
+  }
+
   private loadComponents(): void {
     this.loading.set(true);
     this.error.set('');
@@ -429,10 +756,14 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     forkJoin({
       project: this.projectsService.getProject(this.projectId),
       components,
+      documents: this.operationsService.purchaseOrderDocuments(
+        this.projectId, this.purchaseOrderDiscipline, this.purchaseOrderFlow),
     }).subscribe({
       next: (result) => {
         this.project.set(result.project);
         this.components.set(result.components);
+        this.purchaseOrderDocuments.set(result.documents);
+        this.selectedPartIds.set([]);
         this.loading.set(false);
       },
       error: (error: unknown) => {
@@ -476,6 +807,21 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     };
   }
 
+  private emptyPurchaseOrderDraft(): PurchaseOrderCreateRequest {
+    return {
+      componentIds: [],
+      orderDate: this.today(),
+      quotationReferences: {},
+      hsnSacByComponent: {},
+      paymentTerms: 'Before Dispatch',
+      dispatchThrough: '',
+      deliveryTerms: 'Ex-Works',
+      dueDate: null,
+      unitOfMeasure: 'NOS',
+      termsAndConditions: 'GST Applicable\n\nSubject to Jurisdiction only.',
+    };
+  }
+
   private componentFile(component: ProcurementComponent, download: boolean) {
     return this.isElectricalFlow
       ? this.electricalService.partFile(this.projectId, component.designPartId, download)
@@ -485,7 +831,7 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
 
 @Component({
   selector: 'app-purchase-components-page',
-  imports: [DecimalPipe, FormsModule, SupplierAutocompleteComponent, SupplierFormComponent],
+  imports: [DecimalPipe, FormsModule, RouterLink, SupplierAutocompleteComponent, SupplierFormComponent],
   templateUrl: './procurement-components.page.html',
   styleUrl: './operational-components.page.scss',
 })
@@ -495,7 +841,7 @@ export class PurchaseComponentsPage extends ProcurementComponentsPageBase {
 
 @Component({
   selector: 'app-manufacturing-components-page',
-  imports: [DecimalPipe, FormsModule, SupplierAutocompleteComponent, SupplierFormComponent],
+  imports: [DecimalPipe, FormsModule, RouterLink, SupplierAutocompleteComponent, SupplierFormComponent],
   templateUrl: './procurement-components.page.html',
   styleUrl: './operational-components.page.scss',
 })
@@ -505,7 +851,7 @@ export class ManufacturingComponentsPage extends ProcurementComponentsPageBase {
 
 @Component({
   selector: 'app-electrical-purchase-components-page',
-  imports: [DecimalPipe, FormsModule, SupplierAutocompleteComponent, SupplierFormComponent],
+  imports: [DecimalPipe, FormsModule, RouterLink, SupplierAutocompleteComponent, SupplierFormComponent],
   templateUrl: './procurement-components.page.html',
   styleUrl: './operational-components.page.scss',
 })
@@ -515,7 +861,7 @@ export class ElectricalPurchaseComponentsPage extends ProcurementComponentsPageB
 
 @Component({
   selector: 'app-electrical-manufacturing-components-page',
-  imports: [DecimalPipe, FormsModule, SupplierAutocompleteComponent, SupplierFormComponent],
+  imports: [DecimalPipe, FormsModule, RouterLink, SupplierAutocompleteComponent, SupplierFormComponent],
   templateUrl: './procurement-components.page.html',
   styleUrl: './operational-components.page.scss',
 })

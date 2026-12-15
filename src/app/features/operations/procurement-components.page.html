@@ -55,6 +55,31 @@
     </section>
   }
 
+  @if (!loading() && supportsPurchaseOrders && components().length > 0) {
+    <section class="po-selection-toolbar" [attr.aria-label]="flowLabel + ' order selection'">
+      <label class="po-select-all">
+        <input type="checkbox" [checked]="allVisibleSelectableSelected()"
+          [disabled]="selectableFilteredComponents().length === 0 || selectedPartId() !== null"
+          (change)="toggleVisibleSelection()" />
+        Select all available visible parts
+      </label>
+      <p aria-live="polite">
+        {{ selectedComponents().length }} selected
+        @if (selectedComponents().length > 0) {
+          <span>· {{ groupedSelectedComponents().length }} supplier{{ groupedSelectedComponents().length === 1 ? '' : 's' }}</span>
+          <span>· {{ selectedAmount() | number:'1.2-2' }} INR</span>
+        }
+      </p>
+      <button class="primary-button" type="button" [disabled]="selectedComponents().length === 0"
+        (click)="openPurchaseOrderReview()">Review {{ flowLabel.toLowerCase() }} order</button>
+    </section>
+    @if (selectedComponents().length > 0 && !selectedComponentsReady()) {
+      <p class="po-selection-help" role="status">
+        Some selected parts need supplier or quotation details before their PO can be saved. Review the selection to see what’s missing.
+      </p>
+    }
+  }
+
   @if (loading()) {
     <p class="panel empty-state" role="status">Loading components…</p>
   } @else if (components().length === 0) {
@@ -84,9 +109,18 @@
           <div class="table-scroll">
             <form #workflowForm="ngForm" (ngSubmit)="saveWorkflow()"
               (keydown.enter)="saveWorkflowFromKeyboard($event, workflowForm)">
-              <table class="components-table file-column-table">
+              <table class="components-table file-column-table"
+                [class.purchase-order-select-table]="supportsPurchaseOrders">
               <thead>
                 <tr>
+                  @if (supportsPurchaseOrders) {
+                    <th class="po-select-column">
+                      <input type="checkbox" aria-label="Select all available visible parts"
+                        [checked]="allVisibleSelectableSelected()"
+                        [disabled]="selectableFilteredComponents().length === 0 || selectedPartId() !== null"
+                        (change)="toggleVisibleSelection()" />
+                    </th>
+                  }
                   <th>Part number</th><th>Part name</th><th>Supplier name</th>
                   <th>{{ isElectricalFlow ? 'Electrical file' : 'Design file' }}</th><th>Quantity</th><th>Assembly</th>
                   <th>Make</th>
@@ -101,8 +135,18 @@
               <tbody>
                 @for (component of group.components; track component.designPartId) {
                   <tr [class.editing-row]="isEditing(component)"
+                    [class.po-selected-row]="isComponentSelected(component)"
                     [attr.title]="isEditing(component) ? null : 'Double-click to edit workflow details'"
                     (dblclick)="startEditing(component)">
+                    @if (supportsPurchaseOrders) {
+                      <td class="po-select-column" (dblclick)="$event.stopPropagation()"
+                        [attr.title]="canSelectForPurchaseOrder(component) ? null : purchaseOrderSelectionHint(component)">
+                        <input type="checkbox" [checked]="isComponentSelected(component)"
+                          [disabled]="!canSelectForPurchaseOrder(component)"
+                      [attr.aria-label]="'Select ' + component.partNumber + ' for a ' + flowLabel.toLowerCase() + ' order'"
+                          (change)="toggleComponentSelection(component)" />
+                      </td>
+                    }
                     <td [title]="component.partNumber">{{ component.partNumber }}</td>
                     <td [title]="component.partName">{{ component.partName }}</td>
                     <td>
@@ -226,6 +270,14 @@
                             </option>
                           }
                         </select>
+                        @if (savedPurchaseOrderFor(component); as savedOrder) {
+                          @if (savedOrder.status === 'DRAFT') {
+                            <span class="field-help">
+                              Saving as Released releases PO {{ savedOrder.poNumber }} and updates all
+                              {{ savedOrder.lineCount }} parts on it.
+                            </span>
+                          }
+                        }
                         @if (draft.quotationStatus !== 'RECEIVED') {
                           <span class="field-help">Receive the quotation before releasing the PO.</span>
                         } @else if (!canReleasePurchaseOrder) {
@@ -259,11 +311,17 @@
                       @if (isEditing(component)) {
                         <button class="primary-button" type="submit"
                           [disabled]="workflowForm.invalid || saving()">
-                          {{ saving() ? 'Saving…' : 'Save' }}
+                          {{ saving() ? (willReleaseSavedOrder(component) ? 'Releasing…' : 'Saving…')
+                            : (willReleaseSavedOrder(component) ? 'Release full PO' : 'Save') }}
                         </button>
                         <button class="secondary-button" type="button" [disabled]="saving()"
                           (click)="cancelEditing()">Cancel</button>
                       } @else {
+                        @if (savedPurchaseOrderFor(component); as savedOrder) {
+                          <button class="secondary-button" type="button"
+                            [attr.aria-label]="'Review saved order ' + savedOrder.poNumber + ' for ' + component.partNumber"
+                            (click)="reviewSavedPurchaseOrder(component)">Review PO</button>
+                        }
                         <button class="secondary-button" type="button"
                           (click)="startEditing(component)">Edit</button>
                       }
@@ -288,6 +346,189 @@
         }
         <app-supplier-form [initialName]="supplierNameSeed()" [initialServiceType]="supplierType"
           [saving]="savingSupplier()" (submitted)="createSupplier($event)" (cancelled)="closeSupplierForm()" />
+      </section>
+    </div>
+  }
+
+  @if (reviewOpen()) {
+    <div class="modal-backdrop po-review-backdrop" role="presentation" (click)="closePurchaseOrderReview()">
+      <section class="modal-panel po-review-modal" role="dialog" aria-modal="true"
+        aria-labelledby="po-review-title" (click)="$event.stopPropagation()">
+        <header class="po-review-header">
+          <div>
+            <p class="eyebrow">PURCHASE ORDER</p>
+            <h2 id="po-review-title">Review your order</h2>
+            <p>Review the line items and order details. Separate draft PDFs will be created for each supplier.</p>
+          </div>
+          <button class="secondary-button" type="button" (click)="closePurchaseOrderReview()">Close</button>
+        </header>
+
+        <form #poReviewForm="ngForm" (ngSubmit)="savePurchaseOrderDrafts()">
+          <div class="po-review-content">
+            <section class="po-review-section">
+              <h3>Order details</h3>
+              <div class="po-review-fields">
+                <label>Order date
+                  <input type="date" name="poOrderDate" [(ngModel)]="poDraft.orderDate" required />
+                </label>
+                <label>Payment terms
+                  <input type="text" name="poPaymentTerms" [(ngModel)]="poDraft.paymentTerms" maxlength="500" />
+                </label>
+                <label>Dispatch through
+                  <input type="text" name="poDispatchThrough" [(ngModel)]="poDraft.dispatchThrough" maxlength="200" />
+                </label>
+                <label>Delivery terms
+                  <input type="text" name="poDeliveryTerms" [(ngModel)]="poDraft.deliveryTerms" maxlength="500" />
+                </label>
+                <label>Due on
+                  <input type="date" name="poDueDate" [(ngModel)]="poDraft.dueDate" />
+                </label>
+                <label>Unit of measure
+                  <input type="text" name="poUnitOfMeasure" [(ngModel)]="poDraft.unitOfMeasure"
+                    maxlength="20" required />
+                </label>
+              </div>
+            </section>
+
+            <section class="po-review-section">
+              <h3>Items · {{ selectedComponents().length }}</h3>
+              @for (group of groupedSelectedComponents(); track group.supplierId) {
+                <article class="po-supplier-review">
+                  <header class="po-supplier-review-heading">
+                    <strong>{{ group.supplierName }}</strong>
+                    <span>{{ group.components.length }} item{{ group.components.length === 1 ? '' : 's' }}</span>
+                    @if (group.supplierId !== null) {
+                      <div class="po-supplier-fields">
+                        <label>Quotation reference
+                          <input type="text" [name]="'poQuotationReference-' + group.supplierId"
+                            [ngModel]="poDraft.quotationReferences[group.supplierId]"
+                            (ngModelChange)="poDraft.quotationReferences[group.supplierId] = $event"
+                            [ngModelOptions]="{standalone: true}" maxlength="500" />
+                        </label>
+                      </div>
+                      @if (supplierDetails()[group.supplierId]; as supplier) {
+                        <p class="po-supplier-profile">
+                          {{ supplier.address }} · Phone: {{ supplier.phone }} · Mobile: {{ supplier.mobile || '—' }} ·
+                          {{ supplier.email }} · GSTIN/UIN: {{ supplier.gstin }}
+                        </p>
+                      } @else if (loadingSupplierDetails()) {
+                        <p class="po-supplier-profile">Loading supplier details…</p>
+                      }
+                    } @else {
+                      <p class="po-missing-supplier">Assign a supplier in the component details before saving this PO.</p>
+                    }
+                  </header>
+                  <div class="po-review-table-scroll">
+                    <table class="po-review-table">
+                      <thead>
+                        <tr><th>Item code</th><th>Description</th><th>HSN/SAC</th><th>Project</th><th>Qty</th><th>Unit rate</th><th>Amount</th></tr>
+                      </thead>
+                      <tbody>
+                        @for (component of group.components; track component.designPartId) {
+                          <tr>
+                            <td>{{ component.partNumber }}</td>
+                            <td>{{ component.partName }}</td>
+                            <td><input type="text" [name]="'poHsn-' + component.designPartId"
+                              [ngModel]="poDraft.hsnSacByComponent[component.designPartId]"
+                              (ngModelChange)="poDraft.hsnSacByComponent[component.designPartId] = $event"
+                              [ngModelOptions]="{standalone: true}" maxlength="20"
+                              [attr.aria-label]="'HSN/SAC for ' + component.partNumber" /></td>
+                            <td>{{ project()?.projectNumber }}</td>
+                            <td>{{ component.quantity }}</td>
+                            <td>{{ component.negotiationPrice | number:'1.2-2' }} INR</td>
+                            <td>{{ purchaseOrderAmount(component) | number:'1.2-2' }} INR</td>
+                          </tr>
+                        }
+                      </tbody>
+                      <tfoot><tr><th colspan="6">Supplier total</th><th>{{ group.total | number:'1.2-2' }} INR</th></tr></tfoot>
+                    </table>
+                  </div>
+                </article>
+              }
+            </section>
+
+            @if (!selectedComponentsReady()) {
+              <section class="po-readiness-warning" role="alert">
+                <h3>Complete these details before saving</h3>
+                <ul>
+                  @for (component of selectedComponents(); track component.designPartId) {
+                    @if (purchaseOrderRequirements(component).length > 0) {
+                      <li>
+                        <strong>{{ component.partNumber }}</strong>:
+                        {{ purchaseOrderRequirements(component).join(', ') }}.
+                      </li>
+                    }
+                  }
+                </ul>
+                <p>Close this review, choose <strong>Edit</strong> on the affected component rows, and review again.</p>
+              </section>
+            }
+
+            @if (!selectedSuppliersReady()) {
+              <section class="po-readiness-warning" role="alert">
+                <h3>Complete the supplier profile before saving</h3>
+                @if (loadingSupplierDetails()) {
+                  <p>Loading supplier contact and tax details…</p>
+                } @else {
+                  <ul>
+                    @for (group of groupedSelectedComponents(); track group.supplierId) {
+                      @if (purchaseOrderSupplierRequirements(group).length > 0) {
+                        <li><strong>{{ group.supplierName }}</strong>: missing
+                          {{ purchaseOrderSupplierRequirements(group).join(', ') }}.</li>
+                      }
+                    }
+                  </ul>
+                  <p>Update the supplier in <a routerLink="/features/suppliers">Suppliers</a>, then reopen this review.</p>
+                }
+              </section>
+            }
+
+            <section class="po-review-section po-address-fields">
+              <h3>Company addresses · fixed</h3>
+              <div class="po-fixed-addresses">
+                <article>
+                  <h4>Invoice To</h4>
+                  <p><strong>Nextfirst Engineering Technologies PVT LTD</strong><br>
+                    Sv NO.5/3 Gudimavu,near Devagiri Cross,, Kumbalagodu Bangalore-560060, Reg At : No.355, 7th Cross,<br>
+                    Wilson Garden, Bangalore 560027<br>
+                    Ph: +91-80-2218 0900<br>
+                    Email: info@nextfirst.com<br>
+                    GSTIN/UIN: 29AABCN9699J1ZI<br>
+                    PAN No.: AABCN9699J</p>
+                </article>
+                <article>
+                  <h4>Despatch To</h4>
+                  <p><strong>Nextfirst Engineering Technologies PVT LTD 2023-24</strong><br>
+                    Sv NO.5/3 Gudimavu,near Devagiri Cross,<br>
+                    Kumbalagodu Bangalore-560060<br>
+                    Reg At : No.355, 7th Cross<br>
+                    Wilson Garden, Bangalore 560027<br>
+                    E-Mail : info@nextfirst.com<br>
+                    Ph.No. :</p>
+                </article>
+              </div>
+              <div class="po-review-fields">
+                <label class="po-terms-field">Terms &amp; conditions
+                  <textarea name="poTerms" [(ngModel)]="poDraft.termsAndConditions" rows="4" maxlength="4000"></textarea>
+                </label>
+              </div>
+            </section>
+
+            <p class="po-draft-note">
+              Saving creates the PDF in Documents → {{ project()?.projectName }} → {{ isElectricalFlow ? 'Electrical' : 'Mechanical' }}.
+              It stays a draft until you release it from Documents.
+            </p>
+          </div>
+          <footer class="po-review-footer">
+            <button class="secondary-button" type="button" [disabled]="creatingPurchaseOrders()"
+              (click)="closePurchaseOrderReview()">Cancel</button>
+            <button class="primary-button" type="submit"
+              [disabled]="poReviewForm.invalid || creatingPurchaseOrders()
+                || !selectedComponentsReady() || !selectedSuppliersReady()">
+              {{ creatingPurchaseOrders() ? 'Saving PDFs…' : 'Save draft PDF' }}
+            </button>
+          </footer>
+        </form>
       </section>
     </div>
   }

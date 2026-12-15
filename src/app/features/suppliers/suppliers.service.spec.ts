@@ -41,6 +41,8 @@ describe('SuppliersService', () => {
       contactPerson: null,
       email: null,
       phone: null,
+      mobile: null,
+      gstin: null,
       address: null,
       description: null,
     };
@@ -51,5 +53,34 @@ describe('SuppliersService', () => {
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual(payload);
     request.flush({ id: 6, ...payload, active: true });
+  });
+
+  it('loads the selected supplier profile for purchase order review', () => {
+    let response: unknown;
+    service.get(6).subscribe((supplier) => response = supplier);
+
+    const request = httpTesting.expectOne(`${environment.apiBaseUrl}/api/suppliers/6`);
+    expect(request.request.method).toBe('GET');
+    request.flush({
+      id: 6,
+      supplierNumber: 'SUP-006',
+      name: 'Northstar Manufacturing',
+      serviceTypes: ['MANUFACTURING'],
+      contactPerson: null,
+      email: 'orders@example.com',
+      phone: '08012345678',
+      mobile: '9448524819',
+      gstin: '29ABXFS5805M1Z5',
+      address: 'Peenya Industrial Area, Bangalore',
+      description: null,
+      active: true,
+      createdAt: '2026-12-14T00:00:00Z',
+      updatedAt: '2026-12-14T00:00:00Z',
+    });
+
+    expect(response).toEqual(expect.objectContaining({
+      mobile: '9448524819',
+      gstin: '29ABXFS5805M1Z5',
+    }));
   });
 });

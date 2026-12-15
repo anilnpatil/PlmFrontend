@@ -14,6 +14,8 @@ export interface Supplier {
   contactPerson: string | null;
   email: string | null;
   phone: string | null;
+  mobile: string | null;
+  gstin: string | null;
   address: string | null;
   description: string | null;
   active: boolean;
@@ -30,6 +32,8 @@ export interface SupplierUpsertRequest {
   contactPerson: string | null;
   email: string | null;
   phone: string | null;
+  mobile: string | null;
+  gstin: string | null;
   address: string | null;
   description: string | null;
 }
@@ -52,6 +56,10 @@ export class SuppliersService {
   suggestions(query: string, serviceType: SupplierServiceType): Observable<SupplierSuggestion[]> {
     const params = new HttpParams().set('query', query).set('serviceType', serviceType);
     return this.http.get<SupplierSuggestion[]>(`${this.suppliersUrl}/suggestions`, { params });
+  }
+
+  get(id: number): Observable<Supplier> {
+    return this.http.get<Supplier>(`${this.suppliersUrl}/${id}`);
   }
 
   search(query: string, active: boolean | null, page: number, size: number): Observable<SupplierPage> {

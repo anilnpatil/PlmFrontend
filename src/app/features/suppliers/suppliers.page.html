@@ -64,6 +64,8 @@
                   <span class="contact-cell">{{ supplier.contactPerson || '—' }}</span>
                   @if (supplier.email) { <small class="secondary-detail">{{ supplier.email }}</small> }
                   @if (supplier.phone) { <small class="secondary-detail">{{ supplier.phone }}</small> }
+                  @if (supplier.mobile) { <small class="secondary-detail">Mobile: {{ supplier.mobile }}</small> }
+                  @if (supplier.gstin) { <small class="secondary-detail">GSTIN: {{ supplier.gstin }}</small> }
                 </td>
                 <td class="address-cell">{{ supplier.address || '—' }}</td>
                 <td><span class="status-chip" [class.inactive]="!supplier.active">

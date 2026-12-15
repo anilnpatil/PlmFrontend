@@ -1,0 +1,170 @@
+<section class="document-library">
+  <header class="library-heading">
+    <div>
+      <p class="eyebrow">PROJECT FILES</p>
+      <h1>Documents</h1>
+      <p>Browse saved purchase orders by project, discipline, and workflow.</p>
+    </div>
+    @if (selectedProject()) {
+      <button class="secondary-button" type="button" (click)="backToProjects()">All projects</button>
+    }
+  </header>
+
+  @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
+
+  @if (!selectedProject()) {
+    <section class="project-browser">
+      <div class="project-browser-toolbar">
+        <label>Find a project
+          <input type="search" [ngModel]="projectQuery()"
+            (ngModelChange)="projectQuery.set($event)" (keyup.enter)="searchProjects()"
+            [ngModelOptions]="{standalone: true}" placeholder="Search project name" />
+        </label>
+        <button class="primary-button" type="button" [disabled]="loadingProjects()"
+          (click)="searchProjects()">{{ loadingProjects() ? 'Searching…' : 'Search projects' }}</button>
+      </div>
+      @if (loadingProjects()) {
+        <p class="empty-state" role="status">Loading projects…</p>
+      } @else if (projects().length === 0) {
+        <p class="empty-state">No projects found. Try another search.</p>
+      } @else {
+        <div class="document-project-grid">
+          @for (project of projects(); track project.id) {
+            <button class="document-project-card" type="button" (click)="selectProject(project)">
+              <span class="folder-icon" aria-hidden="true">▰</span>
+              <span class="document-project-copy">
+                <strong>{{ project.projectName }}</strong>
+                <small>{{ project.projectNumber }} · {{ project.customerName }}</small>
+              </span>
+              <span class="card-arrow" aria-hidden="true">›</span>
+            </button>
+          }
+        </div>
+        @if (projectPageCount() > 1) {
+          <nav class="project-pagination" aria-label="Project search pages">
+            <button class="secondary-button" type="button" [disabled]="projectPageIndex() === 0"
+              (click)="searchProjects(projectPageIndex() - 1)">Previous</button>
+            <span>Page {{ projectPageIndex() + 1 }} of {{ projectPageCount() }}</span>
+            <button class="secondary-button" type="button"
+              [disabled]="projectPageIndex() + 1 >= projectPageCount()"
+              (click)="searchProjects(projectPageIndex() + 1)">Next</button>
+          </nav>
+        }
+      }
+    </section>
+  } @else {
+    <nav class="library-breadcrumb" aria-label="Documents folders">
+      <button type="button" (click)="backToProjects()">Projects</button>
+      <span aria-hidden="true">/</span>
+      <strong>{{ selectedProject()?.projectName }}</strong>
+      @if (selectedDiscipline()) {
+        <span aria-hidden="true">/</span>
+        <strong>{{ selectedDiscipline() === 'ELECTRICAL' ? 'Electrical' : 'Mechanical' }}</strong>
+      }
+      @if (selectedFlow()) {
+        <span aria-hidden="true">/</span>
+        <strong>{{ selectedFlow() === 'MANUFACTURING' ? 'Manufacturing' : 'Purchase' }}</strong>
+      }
+    </nav>
+
+    @if (!selectedDiscipline()) {
+      <section class="discipline-folder-grid" aria-label="Project document folders">
+        <button class="discipline-folder-card mechanical-folder" type="button"
+          (click)="openFolder('MECHANICAL')">
+          <span class="folder-icon" aria-hidden="true">▰</span>
+          <span><strong>Mechanical</strong><small>Mechanical purchase and manufacturing orders</small></span>
+          <span class="card-arrow" aria-hidden="true">›</span>
+        </button>
+        <button class="discipline-folder-card electrical-folder" type="button"
+          (click)="openFolder('ELECTRICAL')">
+          <span class="folder-icon" aria-hidden="true">▰</span>
+          <span><strong>Electrical</strong><small>Electrical purchase and manufacturing orders</small></span>
+          <span class="card-arrow" aria-hidden="true">›</span>
+        </button>
+      </section>
+    } @else if (!selectedFlow()) {
+      <section aria-label="Purchase order workflow folders">
+        <div class="workflow-folder-heading">
+          <strong>{{ selectedDiscipline() === 'ELECTRICAL' ? 'Electrical' : 'Mechanical' }} workflows</strong>
+          <button class="secondary-button" type="button" (click)="backToFolders()">Project folders</button>
+        </div>
+        <div class="discipline-folder-grid">
+          <button class="discipline-folder-card purchase-folder" type="button"
+            (click)="openWorkflow('PURCHASE')">
+            <span class="folder-icon" aria-hidden="true">▰</span>
+            <span><strong>Purchase</strong><small>Purchased components</small></span>
+            <span class="card-arrow" aria-hidden="true">›</span>
+          </button>
+          <button class="discipline-folder-card manufacturing-folder" type="button"
+            (click)="openWorkflow('MANUFACTURING')">
+            <span class="folder-icon" aria-hidden="true">▰</span>
+            <span><strong>Manufacturing</strong><small>Manufactured components</small></span>
+            <span class="card-arrow" aria-hidden="true">›</span>
+          </button>
+        </div>
+      </section>
+    } @else {
+      <section class="document-folder">
+        <header class="document-folder-heading">
+          <div>
+            <h2>{{ selectedDiscipline() === 'ELECTRICAL' ? 'Electrical' : 'Mechanical' }}
+              {{ selectedFlow() === 'MANUFACTURING' ? 'manufacturing' : 'purchase' }} orders</h2>
+            <p>{{ selectedProject()?.projectNumber }} · {{ selectedProject()?.projectName }}</p>
+          </div>
+          <button class="secondary-button" type="button" (click)="backToWorkflows()">Workflows</button>
+        </header>
+
+        @if (loadingDocuments()) {
+          <p class="empty-state" role="status">Loading {{ selectedFlow()?.toLowerCase() }} orders…</p>
+        } @else if (documents().length === 0 && !error()) {
+          <div class="empty-state">
+            <h3>This folder is empty</h3>
+            <p>Saved {{ selectedFlow()?.toLowerCase() }} order PDFs for this discipline will appear here.</p>
+          </div>
+        } @else if (documents().length > 0) {
+          <div class="document-table-scroll">
+            <table class="document-table">
+              <thead>
+                <tr><th>PO number</th><th>Supplier</th><th>Order date</th><th>Items</th><th>Total</th><th>Status</th><th>Actions</th></tr>
+              </thead>
+              <tbody>
+                @for (document of documents(); track document.id) {
+                  <tr>
+                    <td><strong>{{ document.poNumber }}</strong><small>{{ document.fileName }}</small></td>
+                    <td>{{ document.supplierName }}</td>
+                    <td>{{ document.orderDate | date:'d MMM y' }}</td>
+                    <td>{{ document.lineCount }}</td>
+                    <td>{{ document.totalAmount | number:'1.2-2' }} INR</td>
+                    <td><span class="document-status" [class.released]="document.status === 'RELEASED'">
+                      {{ document.status === 'RELEASED' ? 'Released' : 'Draft' }}
+                    </span></td>
+                    <td class="document-actions">
+                      <button class="secondary-button" type="button" (click)="viewPdf(document)">Preview</button>
+                      <button class="secondary-button" type="button" (click)="downloadPdf(document)">Download</button>
+                      @if (document.status === 'DRAFT') {
+                        @if (confirmingDocumentId() === document.id) {
+                          <span class="release-confirmation">
+                            <span>Release this PO?</span>
+                            <button class="primary-button" type="button" [disabled]="releasingDocumentId() !== null"
+                              (click)="release(document)">
+                              {{ releasingDocumentId() === document.id ? 'Releasing…' : 'Confirm' }}
+                            </button>
+                            <button class="secondary-button" type="button" (click)="cancelRelease()">Cancel</button>
+                          </span>
+                        } @else {
+                          <button class="primary-button" type="button" [disabled]="releasingDocumentId() !== null"
+                            (click)="requestRelease(document)">Release PO</button>
+                        }
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+  }
+</section>

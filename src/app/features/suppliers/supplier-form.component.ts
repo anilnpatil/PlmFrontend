@@ -38,6 +38,8 @@ export class SupplierFormComponent implements OnInit {
     contactPerson: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(120)] }),
     email: new FormControl('', { nonNullable: true, validators: [Validators.email, Validators.maxLength(254)] }),
     phone: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(40)] }),
+    mobile: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(40)] }),
+    gstin: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(30)] }),
     address: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(500)] }),
     description: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(2000)] }),
   });
@@ -51,6 +53,8 @@ export class SupplierFormComponent implements OnInit {
         contactPerson: this.supplier.contactPerson ?? '',
         email: this.supplier.email ?? '',
         phone: this.supplier.phone ?? '',
+        mobile: this.supplier.mobile ?? '',
+        gstin: this.supplier.gstin ?? '',
         address: this.supplier.address ?? '',
         description: this.supplier.description ?? '',
       });
@@ -89,6 +93,8 @@ export class SupplierFormComponent implements OnInit {
       contactPerson: value.contactPerson.trim() || null,
       email: value.email.trim() || null,
       phone: value.phone.trim() || null,
+      mobile: value.mobile.trim() || null,
+      gstin: value.gstin.trim() || null,
       address: value.address.trim() || null,
       description: value.description.trim() || null,
     });

@@ -82,6 +82,7 @@ export class MainLayoutComponent {
   protected readonly showingFeature = computed(() => [
     'Overview',
     'Projects',
+    'Documents',
     'Team Assignments',
     'Mechanical',
     'Design folders',
@@ -126,7 +127,7 @@ export class MainLayoutComponent {
         { label: 'Projects', icon: 'M3 7.5 12 3l9 4.5-9 4.5-9-4.5ZM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5', route: '/projects' },
         { label: 'Team Assignments', icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6', route: '/team-assignments' },
         { label: 'Tasks', icon: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01' },
-        { label: 'Documents', icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8' },
+        { label: 'Documents', icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8', route: '/documents' },
       ],
     },
     {

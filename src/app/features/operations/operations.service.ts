@@ -6,6 +6,9 @@ import { environment } from '../../environment';
 
 export type QuotationStatus = 'NOT_REQUESTED' | 'REQUESTED' | 'RECEIVED';
 export type PurchaseOrderStatus = 'NOT_RELEASED' | 'RELEASED';
+export type PurchaseOrderDiscipline = 'MECHANICAL' | 'ELECTRICAL';
+export type PurchaseOrderFlow = 'PURCHASE' | 'MANUFACTURING';
+export type PurchaseOrderDocumentStatus = 'DRAFT' | 'RELEASED';
 export type PartReceivedStatus = 'NOT_RECEIVED' | 'PARTIALLY_RECEIVED' | 'RECEIVED';
 export type QualityStatus = 'PENDING' | 'OK' | 'NOT_OK' | 'REWORK';
 export type ElectricalModeOfPurchase = 'PURCHASE' | 'MANUFACTURE' | 'STOCK';
@@ -57,6 +60,38 @@ export interface ProcurementWorkflowRequest {
   purchaseOrderStatus: PurchaseOrderStatus;
   purchaseOrderReleasedDate: string | null;
   leadTimeDays: number | null;
+}
+
+export interface PurchaseOrderCreateRequest {
+  componentIds: number[];
+  orderDate: string;
+  quotationReferences: Record<number, string>;
+  hsnSacByComponent: Record<number, string>;
+  paymentTerms: string;
+  dispatchThrough: string;
+  deliveryTerms: string;
+  dueDate: string | null;
+  unitOfMeasure: string;
+  termsAndConditions: string;
+}
+
+export interface PurchaseOrderDocument {
+  id: number;
+  poNumber: string;
+  projectId: number;
+  projectNumber: string;
+  projectName: string;
+  supplierName: string;
+  discipline: PurchaseOrderDiscipline;
+  workflowType: PurchaseOrderFlow;
+  status: PurchaseOrderDocumentStatus;
+  orderDate: string;
+  totalAmount: number;
+  lineCount: number;
+  componentIds: number[];
+  fileName: string;
+  createdAt: string;
+  releasedAt: string | null;
 }
 
 interface ElectricalProcurementComponent {
@@ -194,6 +229,55 @@ export class OperationsService {
     return this.http.put<ProcurementComponent>(
       `${this.projectUrl(projectId)}/purchase/components/${designPartId}`,
       request,
+    );
+  }
+
+  purchaseOrderDocuments(
+    projectId: number,
+    discipline: PurchaseOrderDiscipline,
+    workflowType: PurchaseOrderFlow,
+  ): Observable<PurchaseOrderDocument[]> {
+    return this.http.get<PurchaseOrderDocument[]>(
+      `${this.projectUrl(projectId)}/purchase-orders`,
+      { params: { discipline, workflowType } },
+    );
+  }
+
+  createPurchaseOrderDrafts(
+    projectId: number,
+    discipline: PurchaseOrderDiscipline,
+    workflowType: PurchaseOrderFlow,
+    request: PurchaseOrderCreateRequest,
+  ): Observable<PurchaseOrderDocument[]> {
+    return this.http.post<PurchaseOrderDocument[]>(
+      `${this.projectUrl(projectId)}/purchase-orders`,
+      request,
+      { params: { discipline, workflowType } },
+    );
+  }
+
+  purchaseOrderPdf(
+    projectId: number,
+    discipline: PurchaseOrderDiscipline,
+    workflowType: PurchaseOrderFlow,
+    documentId: number,
+  ): Observable<Blob> {
+    return this.http.get(
+      `${this.projectUrl(projectId)}/purchase-orders/${documentId}/pdf`,
+      { params: { discipline, workflowType }, responseType: 'blob' },
+    );
+  }
+
+  releasePurchaseOrder(
+    projectId: number,
+    discipline: PurchaseOrderDiscipline,
+    workflowType: PurchaseOrderFlow,
+    documentId: number,
+  ): Observable<PurchaseOrderDocument> {
+    return this.http.post<PurchaseOrderDocument>(
+      `${this.projectUrl(projectId)}/purchase-orders/${documentId}/release`,
+      null,
+      { params: { discipline, workflowType } },
     );
   }
 

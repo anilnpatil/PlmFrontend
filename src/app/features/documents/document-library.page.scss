@@ -1,0 +1,92 @@
+:host { display: block; min-height: 100%; }
+.document-library { display: grid; gap: 18px; color: #24324a; }
+.library-heading, .document-folder-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+.library-heading h1 { margin: 0 0 5px; font-size: 25px; }
+.library-heading p:last-child, .document-folder-heading p {
+  margin: 0;
+  color: #64728a;
+  font-size: 13px;
+}
+.eyebrow { margin: 0 0 6px; color: #5267a9; font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+.primary-button, .secondary-button {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  color: #334155;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.primary-button { border-color: #4057a5; color: #fff; background: #4057a5; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+.notice { margin: 0; padding: 11px 13px; border-radius: 8px; }
+.notice.error { color: #a52d39; background: #fff0f1; }
+.notice.success { color: #197048; background: #eaf7f0; }
+.project-browser, .document-folder { padding: 16px; border: 1px solid #e1e6ee; border-radius: 10px; background: #fff; }
+.project-browser-toolbar { display: flex; max-width: 720px; align-items: end; gap: 10px; margin-bottom: 16px; }
+.project-browser-toolbar label { display: grid; flex: 1; gap: 6px; color: #344158; font-size: 12px; font-weight: 600; }
+.project-browser-toolbar input { box-sizing: border-box; width: 100%; padding: 9px 10px; border: 1px solid #cbd3e0; border-radius: 7px; color: #24324a; font: inherit; }
+.document-project-grid, .discipline-folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+.workflow-folder-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; color: #344158; }
+.project-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; color: #64728a; font-size: 12px; }
+.document-project-card, .discipline-folder-card {
+  display: flex;
+  min-height: 78px;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #e1e6ee;
+  border-radius: 9px;
+  color: #24324a;
+  background: #fff;
+  cursor: pointer;
+  text-align: left;
+}
+.document-project-card:hover, .discipline-folder-card:hover { border-color: #aab8df; background: #f7f9fd; }
+.folder-icon { color: #5267a9; font-size: 24px; }
+.document-project-copy, .discipline-folder-card > span:nth-child(2) { display: grid; flex: 1; gap: 5px; min-width: 0; }
+.document-project-copy strong, .discipline-folder-card strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.document-project-copy small, .discipline-folder-card small { color: #64728a; font-size: 11px; }
+.card-arrow { color: #8090a7; font-size: 24px; }
+.mechanical-folder .folder-icon { color: #5267a9; }
+.electrical-folder .folder-icon { color: #16877e; }
+.purchase-folder .folder-icon { color: #5267a9; }
+.manufacturing-folder .folder-icon { color: #b96919; }
+.library-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: #64728a; font-size: 12px; }
+.library-breadcrumb button { padding: 0; border: 0; color: #4057a5; background: transparent; font: inherit; cursor: pointer; }
+.library-breadcrumb strong { color: #344158; }
+.document-folder-heading { align-items: center; margin-bottom: 14px; }
+.document-folder-heading h2 { margin: 0 0 4px; font-size: 17px; }
+.document-table-scroll { width: 100%; overflow-x: auto; }
+.document-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.document-table th, .document-table td { padding: 10px; border: 1px solid #d5dde7; text-align: left; vertical-align: middle; }
+.document-table th { color: #344158; background: #f3f6fa; white-space: nowrap; }
+.document-table td:first-child strong, .document-table td:first-child small { display: block; }
+.document-table td:first-child small { margin-top: 3px; color: #64728a; font-size: 10px; }
+.document-status { display: inline-flex; padding: 4px 8px; border-radius: 999px; color: #87530a; background: #fff3d7; font-size: 11px; font-weight: 700; }
+.document-status.released { color: #176b44; background: #e4f5eb; }
+.document-actions { display: flex; min-width: 250px; flex-wrap: wrap; gap: 6px; }
+.document-actions .primary-button, .document-actions .secondary-button { min-height: 29px; padding: 5px 8px; font-size: 11px; }
+.release-confirmation { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; color: #475569; }
+.release-confirmation > span { font-size: 11px; font-weight: 600; }
+.empty-state { margin: 0; padding: 32px 16px; color: #64728a; text-align: center; }
+.empty-state h3 { margin: 0 0 6px; color: #344158; }
+.empty-state p { margin: 0; }
+@media (max-width: 600px) {
+  .library-heading, .document-folder-heading { align-items: stretch; flex-direction: column; }
+  .project-browser-toolbar { align-items: stretch; flex-direction: column; }
+  .project-browser-toolbar .primary-button { width: 100%; }
+  .document-project-grid, .discipline-folder-grid { grid-template-columns: 1fr; }
+}
