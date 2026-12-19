@@ -48,6 +48,7 @@ export interface ProcurementComponent {
 }
 
 export interface ProcurementWorkflowRequest {
+  quantity: number;
   supplierId: number | null;
   supplierName: string | null;
   quotationStatus: QuotationStatus;
@@ -281,6 +282,19 @@ export class OperationsService {
     );
   }
 
+  refreshPurchaseOrder(
+    projectId: number,
+    discipline: PurchaseOrderDiscipline,
+    workflowType: PurchaseOrderFlow,
+    documentId: number,
+  ): Observable<PurchaseOrderDocument> {
+    return this.http.post<PurchaseOrderDocument>(
+      `${this.projectUrl(projectId)}/purchase-orders/${documentId}/refresh`,
+      null,
+      { params: { discipline, workflowType } },
+    );
+  }
+
   manufacturingComponents(projectId: number): Observable<ProcurementComponent[]> {
     return this.http.get<ProcurementComponent[]>(`${this.projectUrl(projectId)}/manufacturing/components`);
   }
@@ -296,8 +310,8 @@ export class OperationsService {
     );
   }
 
-  projectStoreComponents(projectId: number): Observable<ProcurementComponent[]> {
-    return this.http.get<ProcurementComponent[]>(`${this.projectUrl(projectId)}/store/components`);
+  projectReceivingComponents(projectId: number): Observable<ProcurementComponent[]> {
+    return this.http.get<ProcurementComponent[]>(`${this.projectUrl(projectId)}/receiving/components`);
   }
 
   updateProjectReceipt(
@@ -306,7 +320,7 @@ export class OperationsService {
     request: PartReceiptUpdateRequest,
   ): Observable<ProcurementComponent> {
     return this.http.put<ProcurementComponent>(
-      `${this.projectUrl(projectId)}/store/components/${designPartId}`,
+      `${this.projectUrl(projectId)}/receiving/components/${designPartId}`,
       request,
     );
   }

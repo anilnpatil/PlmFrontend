@@ -19,10 +19,12 @@ export interface ElectricalPart {
   startDate: string | null;
   completedDate: string | null;
   createdAt: string;
+  version: number;
 }
 
 export type ElectricalModeOfPurchase = 'PURCHASE' | 'MANUFACTURE' | 'STOCK';
-export type ElectricalPartStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'READY_TO_PURCHASE';
+export type ElectricalPartStatus =
+  'NOT_STARTED' | 'IN_PROGRESS' | 'READY_TO_PURCHASE' | 'AVAILABLE_IN_STOCK';
 
 export interface ElectricalFileBrowserEntry {
   name: string;
@@ -103,6 +105,7 @@ export interface ElectricalPartRequest {
   filePath: string;
   startDate: string | null;
   completedDate: string | null;
+  version: number | null;
 }
 
 @Injectable({ providedIn: 'root' })

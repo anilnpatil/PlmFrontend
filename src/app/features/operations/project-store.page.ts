@@ -131,7 +131,7 @@ abstract class ProjectProcurementFollowUpPage implements OnInit {
 
   protected loadStoreComponents(): void {
     this.loading.set(true);
-    this.operationsService.projectStoreComponents(this.projectId).subscribe({
+    this.operationsService.projectReceivingComponents(this.projectId).subscribe({
       next: (components) => {
         this.components.set(components);
         this.receiptDrafts.set(Object.fromEntries(components.map((component) => [
@@ -143,7 +143,7 @@ abstract class ProjectProcurementFollowUpPage implements OnInit {
         ])));
         this.loading.set(false);
       },
-      error: (error: unknown) => this.failLoad(error, 'Unable to load store receiving items.'),
+      error: (error: unknown) => this.failLoad(error, 'Unable to load receiving items.'),
     });
   }
 

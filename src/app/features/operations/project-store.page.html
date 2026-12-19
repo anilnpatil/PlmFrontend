@@ -2,7 +2,7 @@
   <header class="workspace-header">
     <div>
       <p class="eyebrow">MECHANICAL WORKFLOW</p>
-      <h1>Store receiving</h1>
+      <h1>Receiving</h1>
       <p>Record the date and receipt status for purchase and manufacturing parts with a released PO.</p>
     </div>
   </header>
@@ -11,7 +11,7 @@
   @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
 
   @if (loading()) {
-    <p class="panel empty-state" role="status">Loading store items…</p>
+    <p class="panel empty-state" role="status">Loading receiving items…</p>
   } @else if (components().length === 0 && !error()) {
     <section class="panel empty-state">
       <h2>No parts ready for receiving</h2>
@@ -23,7 +23,7 @@
         <h2>Parts ready for receiving</h2>
         <p class="table-hint">Only parts with a released PO are listed. Save each receipt update.</p>
         <div class="table-scroll">
-          <table class="components-table electrical-flow-simple-table" aria-label="Mechanical store receiving">
+          <table class="components-table electrical-flow-simple-table" aria-label="Mechanical receiving">
             <thead>
               <tr>
                 <th>Part number</th><th>Part name</th><th>Make</th><th>Quantity</th><th>Assembly</th>

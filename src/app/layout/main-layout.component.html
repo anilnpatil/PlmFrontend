@@ -117,46 +117,79 @@
       </div>
       <div class="topbar-actions">
         @if (projectHeaderId(); as projectId) {
-          @if (projectHeaderFlow() === 'design-part') {
-            <nav class="topbar-project-links" aria-label="Project component workflows">
+          @if (projectHeaderFlow() !== 'electrical' && projectHeaderFlow() !== 'io-list') {
+            <nav class="topbar-project-links" aria-label="Mechanical project actions">
               @if (canCreateMainAssemblyFromHeader()) {
                 <button type="button" (click)="startMainAssemblyFromHeader()">Add main assembly</button>
               }
-              <a [routerLink]="['/projects', projectId, 'purchase']">Purchase</a>
-              <a [routerLink]="['/projects', projectId, 'manufacturing']">Manufacturing</a>
-              <a [routerLink]="['/projects', projectId, 'stock']">Stock</a>
+              <a [routerLink]="['/projects', projectId, 'design-part']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Design</a>
+              <a [routerLink]="['/projects', projectId, 'purchase']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Purchase</a>
+              <a [routerLink]="['/projects', projectId, 'manufacturing']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Manufacturing</a>
+              <a [routerLink]="['/projects', projectId, 'receiving']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Receiving</a>
+              <a [routerLink]="['/projects', projectId, 'quality']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
+                {{ projectHeaderFlow() === 'receiving' ? 'Mechanical Quality' : 'Quality' }}
+              </a>
+              @if (projectHeaderFlow() === 'receiving') {
+                <a [routerLink]="['/projects', projectId, 'electrical', 'quality']" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Electrical Quality</a>
+              }
+              <a [routerLink]="['/projects', projectId, 'stock']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Stock</a>
+              <a [routerLink]="['/projects', projectId, 'assembly']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Assembly</a>
+              <a routerLink="/designs" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Back to Mechanical</a>
             </nav>
           } @else if (projectHeaderFlow() === 'electrical') {
             <nav class="topbar-project-links" aria-label="Electrical project actions">
               @if (canCreateMainAssemblyFromHeader()) {
                 <button type="button" (click)="startMainAssemblyFromHeader()">Add main assembly</button>
               }
-              <a [routerLink]="['/projects', projectId, 'electrical']">Design</a>
-              <a [routerLink]="['/projects', projectId, 'electrical', 'purchase']">Purchase</a>
-              <a [routerLink]="['/projects', projectId, 'electrical', 'manufacturing']">Manufacturing</a>
-              @if (auth.hasPermission('ELECTRICAL_RECEIVING_READ')) {
-                <a [routerLink]="['/projects', projectId, 'electrical', 'receiving']">Receiving</a>
+              <a [routerLink]="['/projects', projectId, 'electrical']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Design</a>
+              <a [routerLink]="['/projects', projectId, 'electrical', 'purchase']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Purchase</a>
+              <a [routerLink]="['/projects', projectId, 'electrical', 'manufacturing']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Manufacturing</a>
+              @if (auth.hasPermission('RECEIVING_READ')) {
+                <a [routerLink]="['/projects', projectId, 'receiving']" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Receiving</a>
               }
               @if (auth.hasPermission('ELECTRICAL_QUALITY_READ')) {
-                <a [routerLink]="['/projects', projectId, 'electrical', 'quality']">Quality</a>
+                <a [routerLink]="['/projects', projectId, 'electrical', 'quality']" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Quality</a>
               }
-              <a [routerLink]="['/projects', projectId, 'electrical', 'stock']">Stock</a>
-              <a [routerLink]="['/projects', projectId, 'electrical', 'assembly']">Assembly</a>
-              <a routerLink="/features/electrical">Back to Electrical</a>
+              <a [routerLink]="['/projects', projectId, 'electrical', 'stock']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Stock</a>
+              <a [routerLink]="['/projects', projectId, 'electrical', 'assembly']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Assembly</a>
+              <a routerLink="/features/electrical" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Back to Electrical</a>
             </nav>
           } @else {
             <nav class="topbar-project-links" aria-label="Project navigation">
-              <a [routerLink]="['/projects', projectId, 'design-part']">Back to Mechanical</a>
-              <a [routerLink]="['/projects', projectId, 'purchase']">Purchase</a>
-              <a [routerLink]="['/projects', projectId, 'manufacturing']">Manufacturing</a>
-              @if (auth.hasPermission('STORE_RECEIPT_READ')) {
-                <a [routerLink]="['/projects', projectId, 'store']">Store</a>
+              <a [routerLink]="['/projects', projectId, 'design-part']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Back to Mechanical</a>
+              <a [routerLink]="['/projects', projectId, 'purchase']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Purchase</a>
+              <a [routerLink]="['/projects', projectId, 'manufacturing']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Manufacturing</a>
+              @if (auth.hasPermission('RECEIVING_READ')) {
+                <a [routerLink]="['/projects', projectId, 'receiving']" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Receiving</a>
               }
               @if (auth.hasPermission('PROJECT_QUALITY_READ')) {
-                <a [routerLink]="['/projects', projectId, 'quality']">Quality</a>
+                <a [routerLink]="['/projects', projectId, 'quality']" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Quality</a>
               }
               @if (projectHeaderFlow() !== 'assembly') {
-                <a [routerLink]="['/projects', projectId, 'assembly']">Go to Assembly</a>
+                <a [routerLink]="['/projects', projectId, 'assembly']" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Go to Assembly</a>
               }
             </nav>
           }

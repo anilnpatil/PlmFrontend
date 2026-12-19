@@ -55,6 +55,7 @@ interface PartDraft {
   filePath: string;
   startDate: string;
   completedDate: string;
+  version: number | null;
 }
 
 interface BulkPartDraft extends PartDraft {
@@ -100,6 +101,7 @@ export class DesignPartsPage {
     { value: 'NOT_STARTED', label: 'Not started' },
     { value: 'IN_PROGRESS', label: 'In progress' },
     { value: 'READY_TO_PURCHASE', label: 'Ready to purchase' },
+    { value: 'AVAILABLE_IN_STOCK', label: 'Available in stock' },
   ];
   protected readonly createPartStatuses = computed(() => this.partStatuses);
   protected readonly rowsByMainAssembly = computed(() => {
@@ -472,7 +474,34 @@ export class DesignPartsPage {
       filePath: part.filePath ?? '',
       startDate: part.startDate ?? '',
       completedDate: part.completedDate ?? '',
+      version: part.version,
     };
+  }
+
+  protected onDraftModeChange(mode: ModeOfPurchase): void {
+    this.partDraft.modeOfPurchase = mode;
+    if (mode === 'STOCK') {
+      this.partDraft.partStatus = 'AVAILABLE_IN_STOCK';
+      this.partDraft.completedDate = '';
+    } else if (this.partDraft.partStatus === 'AVAILABLE_IN_STOCK') {
+      this.partDraft.partStatus = 'NOT_STARTED';
+    }
+  }
+
+  protected onBulkModeChange(draft: BulkPartDraft, mode: ModeOfPurchase): void {
+    draft.modeOfPurchase = mode;
+    if (mode === 'STOCK') {
+      draft.partStatus = 'AVAILABLE_IN_STOCK';
+      draft.completedDate = '';
+    } else if (draft.partStatus === 'AVAILABLE_IN_STOCK') {
+      draft.partStatus = 'NOT_STARTED';
+    }
+  }
+
+  protected statusesForMode(mode: ModeOfPurchase): Array<{ value: PartStatus; label: string }> {
+    return mode === 'STOCK'
+      ? [{ value: 'AVAILABLE_IN_STOCK', label: 'Available in stock' }]
+      : this.partStatuses.filter((status) => status.value !== 'AVAILABLE_IN_STOCK');
   }
 
   protected onDraftPartStatusChange(status: PartStatus): void {
@@ -816,7 +845,7 @@ export class DesignPartsPage {
     this.error.set('');
     this.message.set('');
     this.updatingPartStatuses.update((ids) => new Set(ids).add(part.id));
-    this.designsService.updatePartStatus(this.projectId, part.id, nextStatus).subscribe({
+    this.designsService.updatePartStatus(this.projectId, part.id, nextStatus, part.version).subscribe({
       next: (updatedPart) => {
         this.replacePart(updatedPart);
         this.updatingPartStatuses.update((ids) => {
@@ -989,6 +1018,7 @@ export class DesignPartsPage {
       filePath: '',
       startDate: this.today(),
       completedDate: '',
+      version: null,
     };
   }
 

@@ -4,10 +4,11 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { Project, ProjectsService } from '../projects/projects.service';
 
-type OperationFlow = 'purchase' | 'manufacturing' | 'stock' | 'assembly';
+type OperationFlow = 'purchase' | 'manufacturing' | 'receiving' | 'quality' | 'stock' | 'assembly';
 
 function operationFlow(value: unknown): OperationFlow {
-  if (value === 'purchase' || value === 'manufacturing' || value === 'stock' || value === 'assembly') {
+  if (value === 'purchase' || value === 'manufacturing' || value === 'receiving'
+    || value === 'quality' || value === 'stock' || value === 'assembly') {
     return value;
   }
   throw new Error('Project operations route is missing a valid workflow type.');
@@ -33,12 +34,16 @@ export class ProjectOperationsPage {
 
   protected get heading(): string {
     return this.flow === 'purchase'
-      ? 'Purchase projects'
+      ? 'Purchase parts (OE components)'
       : this.flow === 'manufacturing'
-        ? 'Manufacturing projects'
-        : this.flow === 'stock'
-          ? 'Stock projects'
-          : 'Assembly projects';
+        ? 'Manufacturing parts(sourcing components)'
+        : this.flow === 'receiving'
+          ? 'Receiving parts'
+          : this.flow === 'quality'
+            ? 'Quality parts'
+            : this.flow === 'stock'
+              ? 'Stock parts (components in stock)'
+              : 'Assembly Ready parts';
   }
 
   protected get flowLabel(): string {
@@ -47,6 +52,10 @@ export class ProjectOperationsPage {
         return 'Purchase';
       case 'manufacturing':
         return 'Manufacturing';
+      case 'receiving':
+        return 'Receiving';
+      case 'quality':
+        return 'Quality';
       case 'stock':
         return 'Stock';
       case 'assembly':

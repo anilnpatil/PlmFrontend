@@ -1,0 +1,80 @@
+<section class="operations-page procurement-page">
+  <header class="workspace-header">
+    <div>
+      <p class="eyebrow">PROJECT WORKFLOW</p>
+      <h1>Receiving</h1>
+      <p>Review and update mechanical and electrical purchase and manufacturing receipts.</p>
+    </div>
+    <label class="receiving-filter">Discipline
+      <select [ngModel]="disciplineFilter()" (ngModelChange)="disciplineFilter.set($event)"
+        [ngModelOptions]="{standalone: true}">
+        <option value="ALL">All disciplines</option>
+        <option value="MECHANICAL">Mechanical</option>
+        <option value="ELECTRICAL">Electrical</option>
+      </select>
+    </label>
+  </header>
+
+  @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+  @if (actionError()) { <p class="notice error" role="alert">{{ actionError() }}</p> }
+  @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
+
+  @if (loading()) {
+    <p class="panel empty-state" role="status">Loading receiving items…</p>
+  } @else if (visibleComponents().length === 0 && !error()) {
+    <section class="panel empty-state">
+      <h2>No parts ready for receiving</h2>
+      <p>Purchase and manufacturing parts appear here after their PO is released.</p>
+    </section>
+  } @else if (visibleComponents().length > 0) {
+    <div class="workflow-tables-scroll">
+      <section class="queue-section">
+        <h2>Parts ready for receiving</h2>
+        <p class="table-hint">Only parts with a released PO are listed. Save each receipt update.</p>
+        <div class="table-scroll">
+          <table class="components-table electrical-flow-simple-table" aria-label="Combined receiving">
+            <thead>
+              <tr>
+                <th>Discipline</th><th>Part number</th><th>Part name</th><th>Make</th><th>Quantity</th>
+                <th>Assembly</th><th>Workflow</th><th>Received status</th><th>Part received date</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of visibleComponents(); track row.key) {
+                <tr>
+                  <td>{{ row.discipline === 'MECHANICAL' ? 'Mechanical' : 'Electrical' }}</td>
+                  <td>{{ row.component.partNumber }}</td>
+                  <td>{{ row.component.partName }}</td>
+                  <td>{{ row.component.make || '—' }}</td>
+                  <td>{{ row.component.quantity }}</td>
+                  <td>{{ row.component.mainAssemblyNumber }}{{ row.component.subAssemblyNumber ? ' / ' + row.component.subAssemblyNumber : '' }}</td>
+                  <td>{{ flowLabel(row.component) }}</td>
+                  <td>
+                    <select [ngModel]="receiptDrafts()[row.key]?.partReceivedStatus"
+                      (ngModelChange)="updateReceiptStatus(row, $event)"
+                      [ngModelOptions]="{standalone: true}"
+                      [class.status-not-received]="receiptDrafts()[row.key]?.partReceivedStatus === 'NOT_RECEIVED'"
+                      [class.status-partially-received]="receiptDrafts()[row.key]?.partReceivedStatus === 'PARTIALLY_RECEIVED'"
+                      [class.status-received]="receiptDrafts()[row.key]?.partReceivedStatus === 'RECEIVED'"
+                      [attr.aria-label]="'Received status for ' + row.component.partNumber">
+                      @for (status of receiptStatuses; track status.value) {
+                        <option [ngValue]="status.value">{{ status.label }}</option>
+                      }
+                    </select>
+                  </td>
+                  <td>{{ receiptDrafts()[row.key]?.partReceivingDate || '—' }}</td>
+                  <td class="workflow-actions">
+                    <button class="primary-button" type="button" [disabled]="isSaving(row)"
+                      (click)="saveReceipt(row)">
+                      {{ isSaving(row) ? 'Saving…' : 'Save' }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  }
+</section>

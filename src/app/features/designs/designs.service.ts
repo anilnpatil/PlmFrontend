@@ -28,10 +28,11 @@ export interface DesignPart {
   startDate: string | null;
   completedDate: string | null;
   createdAt: string;
+  version: number;
 }
 
 export type ModeOfPurchase = 'PURCHASE' | 'MANUFACTURE' | 'STOCK';
-export type PartStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'READY_TO_PURCHASE';
+export type PartStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'READY_TO_PURCHASE' | 'AVAILABLE_IN_STOCK';
 
 export interface DesignSubAssembly {
   id: number;
@@ -114,6 +115,7 @@ export interface DesignPartRequest {
   filePath: string;
   startDate: string | null;
   completedDate: string | null;
+  version: number | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -184,10 +186,15 @@ export class DesignsService {
     return this.http.delete<void>(`${this.projectUrl(projectId)}/parts/${partId}`);
   }
 
-  updatePartStatus(projectId: number, partId: number, partStatus: PartStatus): Observable<DesignPart> {
+  updatePartStatus(
+    projectId: number,
+    partId: number,
+    partStatus: PartStatus,
+    version: number,
+  ): Observable<DesignPart> {
     return this.http.patch<DesignPart>(
       `${this.projectUrl(projectId)}/parts/${partId}/status`,
-      { partStatus },
+      { partStatus, version },
     );
   }
 

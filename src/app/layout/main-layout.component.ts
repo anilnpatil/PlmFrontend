@@ -1,11 +1,11 @@
 import { Location } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../features/auth/auth.service';
 import { ProjectsService } from '../features/projects/projects.service';
 
-type ProjectDataFlow = 'purchase' | 'manufacturing' | 'stock' | 'store' | 'quality'
+type ProjectDataFlow = 'purchase' | 'manufacturing' | 'receiving' | 'stock' | 'quality'
   | 'assembly' | 'design-part' | 'electrical' | 'io-list';
 
 interface ProjectDataRoute {
@@ -27,7 +27,7 @@ function isDesignPartsHeaderActions(component: unknown): component is DesignPart
 }
 
 function projectDataRoute(url: string): ProjectDataRoute | null {
-  const match = /^\/projects\/(\d+)\/(purchase|manufacturing|stock|store|quality|assembly|design-part|io-list|electrical(?:\/(?:purchase|manufacturing|receiving|quality|stock|assembly))?)$/
+  const match = /^\/projects\/(\d+)\/(purchase|manufacturing|receiving|stock|quality|assembly|design-part|io-list|electrical(?:\/(?:purchase|manufacturing|receiving|quality|stock|assembly))?)$/
     .exec(url.split('?')[0]);
   if (!match) {
     return null;
@@ -39,8 +39,8 @@ function projectDataRoute(url: string): ProjectDataRoute | null {
   }
   const flow: ProjectDataFlow = routeFlow.startsWith('electrical/')
     ? 'electrical'
-    : routeFlow === 'purchase' || routeFlow === 'manufacturing' || routeFlow === 'stock'
-      || routeFlow === 'store' || routeFlow === 'quality'
+    : routeFlow === 'purchase' || routeFlow === 'manufacturing' || routeFlow === 'receiving'
+      || routeFlow === 'stock' || routeFlow === 'quality'
       || routeFlow === 'assembly' || routeFlow === 'design-part' || routeFlow === 'electrical'
       ? routeFlow
       : 'electrical';
@@ -62,7 +62,7 @@ interface NavigationGroup {
 
 @Component({
   selector: 'app-layout',
-  imports: [RouterLink, RouterOutlet],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.scss',
 })
@@ -100,6 +100,7 @@ export class MainLayoutComponent {
     'Purchase',
     'Manufacturing',
     'Suppliers',
+    'Receiving',
     'Store',
     'Quality',
     'Stock',
@@ -135,8 +136,10 @@ export class MainLayoutComponent {
       items: [
         { label: 'Mechanical', icon: 'M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16v4ZM13.5 7.5l3 3', route: '/designs' },
         { label: 'Electrical', icon: 'M13 2 4 14h7l-1 8 10-13h-7l1-7Z', route: '/features/electrical' },
-        { label: 'Purchase', icon: 'M3 4h2l2.2 11h10.9l2-8H6M9 19h.01M17 19h.01', route: '/features/purchase' },                
-        { label: 'Manufacturing', icon: 'M3 21h18M5 21V7l4 2V5l4 2V3l6 3v15M9 21v-4h3v4', route: '/features/manufacturing' },
+        { label: 'Purchase', icon: 'M3 4h2l2.2 11h10.9l2-8H6M9 19h.01M17 19h.01', route: '/features/purchase', permission: 'PURCHASE_COMPONENTS_READ' },
+        { label: 'Manufacturing', icon: 'M3 21h18M5 21V7l4 2V5l4 2V3l6 3v15M9 21v-4h3v4', route: '/features/manufacturing', permission: 'MANUFACTURING_COMPONENTS_READ' },
+        { label: 'Receiving', icon: 'M3 12h18M12 3v18m-6-6 6 6 6-6', route: '/features/receiving', permission: 'RECEIVING_READ' },
+        { label: 'Quality', icon: 'M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', route: '/features/quality' },
         { label: 'Stock', icon: 'M3 7l9-4 9 4-9 4-9-4ZM3 12l9 4 9-4M3 17l9 4 9-4', route: '/features/stock' },
         { label: 'Assembly', icon: 'M4 5h16v14H4zM8 9h8M8 13h5M8 17h8', route: '/features/assembly', permission: 'ASSEMBLY_READ' },
         { label: 'Suppliers', icon: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', route: '/suppliers', permission: 'SOURCING_SUPPLIER_MANAGE' },        
@@ -177,7 +180,7 @@ export class MainLayoutComponent {
 
   protected isWorkflowWorkspace(): boolean {
     const path = this.router.url.split('?')[0];
-    return /^\/projects\/\d+\/(purchase|manufacturing|stock|store|quality)$/.test(path)
+    return /^\/projects\/\d+\/(purchase|manufacturing|receiving|stock|quality)$/.test(path)
       || /^\/projects\/\d+\/assembly$/.test(path)
       || /^\/projects\/\d+\/io-list$/.test(path)
       || /^\/projects\/\d+\/electrical\/(purchase|manufacturing|receiving|quality|stock|assembly)$/.test(path)
@@ -189,17 +192,20 @@ export class MainLayoutComponent {
   }
 
   protected projectHeaderWorkflowLink(): string {
-    if (this.projectHeaderFlow() === 'design-part' || this.projectHeaderFlow() === 'store'
+    if (this.projectHeaderFlow() === 'design-part' || this.projectHeaderFlow() === 'receiving'
       || this.projectHeaderFlow() === 'quality') {
+      if (this.projectHeaderFlow() === 'receiving') {
+        return '/features/receiving';
+      }
       return '/designs';
     }
     return `/features/${this.projectHeaderFlow() ?? 'purchase'}`;
   }
 
   protected projectHeaderWorkflowLabel(): string {
-    if (this.projectHeaderFlow() === 'design-part' || this.projectHeaderFlow() === 'store'
+    if (this.projectHeaderFlow() === 'design-part' || this.projectHeaderFlow() === 'receiving'
       || this.projectHeaderFlow() === 'quality') {
-      return 'Mechanical';
+      return this.projectHeaderFlow() === 'receiving' ? 'Receiving' : 'Mechanical';
     }
     if (this.projectHeaderFlow() === 'electrical') {
       return 'Electrical';
@@ -216,7 +222,7 @@ export class MainLayoutComponent {
       return this.activeTitle() === 'Electrical' ? 'Electrical Parts' : this.activeTitle();
     }
     return flow === 'stock' ? 'Mechanical Stock'
-      : flow === 'store' ? 'Mechanical Store'
+      : flow === 'receiving' ? 'Receiving'
         : flow === 'quality' ? 'Mechanical Quality'
       : flow === 'assembly' ? 'Mechanical Assembly'
         : flow === 'manufacturing' ? 'Mechanical Manufacturing'
@@ -278,8 +284,8 @@ export class MainLayoutComponent {
         this.activeTitle.set('Purchase');
       } else if (url.includes('/manufacturing')) {
         this.activeTitle.set('Manufacturing');
-      } else if (url.includes('/store')) {
-        this.activeTitle.set('Store');
+      } else if (url.includes('/receiving') || url.includes('/store')) {
+        this.activeTitle.set('Receiving');
       } else if (url.includes('/quality')) {
         this.activeTitle.set('Quality');
       } else if (url.includes('/stock')) {

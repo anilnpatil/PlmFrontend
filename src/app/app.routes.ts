@@ -69,10 +69,8 @@ export const routes: Routes = [
           { path: 'manufacturing', component: ElectricalManufacturingComponentsPage },
           {
             path: 'receiving',
-            loadComponent: () => import('./features/electrical/electrical-receiving.page')
-              .then((module) => module.ElectricalReceivingPage),
-            canActivate: [authGuard],
-            data: { permission: 'ELECTRICAL_RECEIVING_READ' },
+            redirectTo: '/projects/:projectId/receiving',
+            pathMatch: 'full',
           },
           {
             path: 'quality',
@@ -89,18 +87,15 @@ export const routes: Routes = [
       { path: 'projects/:projectId/manufacturing', component: ManufacturingComponentsPage },
       { path: 'projects/:projectId/stock', component: ProjectStockPage },
       {
-        path: 'projects/:projectId/store',
-        loadComponent: () => import('./features/operations/project-store.page')
-          .then((module) => module.ProjectStorePage),
-        canActivate: [authGuard],
-        data: { permission: 'STORE_RECEIPT_READ' },
+        path: 'projects/:projectId/receiving',
+        loadComponent: () => import('./features/receiving/project-receiving.page')
+          .then((module) => module.ProjectReceivingPage),
       },
+      { path: 'projects/:projectId/store', redirectTo: '/projects/:projectId/receiving', pathMatch: 'full' },
       {
         path: 'projects/:projectId/quality',
         loadComponent: () => import('./features/operations/project-store.page')
           .then((module) => module.ProjectQualityPage),
-        canActivate: [authGuard],
-        data: { permission: 'PROJECT_QUALITY_READ' },
       },
       {
         path: 'projects/:projectId/assembly',
@@ -125,6 +120,8 @@ export const routes: Routes = [
       },
       { path: 'features/purchase', component: ProjectOperationsPage, data: { workflow: 'purchase' } },
       { path: 'features/manufacturing', component: ProjectOperationsPage, data: { workflow: 'manufacturing' } },
+      { path: 'features/receiving', component: ProjectOperationsPage, data: { workflow: 'receiving' } },
+      { path: 'features/quality', component: ProjectOperationsPage, data: { workflow: 'quality' } },
       { path: 'features/stock', component: ProjectOperationsPage, data: { workflow: 'stock' } },
       { path: 'features/assembly', component: ProjectOperationsPage, data: { workflow: 'assembly' } },
       { path: 'features/electrical', component: ElectricalDashboardPage },

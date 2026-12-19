@@ -152,7 +152,8 @@
                       <input [name]="'bulkMake-' + index" [(ngModel)]="draft.make" maxlength="100" />
                     </td>
                     <td>
-                      <select [name]="'bulkMode-' + index" [(ngModel)]="draft.modeOfPurchase" required>
+                      <select [name]="'bulkMode-' + index" [ngModel]="draft.modeOfPurchase"
+                        (ngModelChange)="onBulkModeChange(draft, $event)" required>
                         @for (mode of purchaseModes; track mode.value) {
                           <option [ngValue]="mode.value">{{ mode.label }}</option>
                         }
@@ -161,7 +162,7 @@
                     <td>
                       <select [name]="'bulkStatus-' + index" [ngModel]="draft.partStatus"
                         (ngModelChange)="onBulkPartStatusChange(draft, $event)" required>
-                        @for (status of partStatuses; track status.value) {
+                        @for (status of statusesForMode(draft.modeOfPurchase); track status.value) {
                           <option [ngValue]="status.value">{{ status.label }}</option>
                         }
                       </select>
@@ -240,7 +241,8 @@
             </label>
             <label>
               Mode of purchase
-              <select name="modeOfPurchase" required [(ngModel)]="current.modeOfPurchase">
+              <select name="modeOfPurchase" required [ngModel]="current.modeOfPurchase"
+                (ngModelChange)="onModeOfPurchaseChange(current, $event)">
                 @for (mode of purchaseModes; track mode.value) {
                   <option [ngValue]="mode.value">{{ mode.label }}</option>
                 }
@@ -250,7 +252,7 @@
               Part status
               <select name="partStatus" required [ngModel]="current.partStatus"
                 (ngModelChange)="onPartStatusChange(current, $event)">
-                @for (status of partStatuses; track status.value) {
+                @for (status of statusesForMode(current.modeOfPurchase); track status.value) {
                   <option [ngValue]="status.value">{{ status.label }}</option>
                 }
               </select>
@@ -426,7 +428,8 @@
                     </td>
                     <td>
                       @if (editingPart(part.id); as draft) {
-                        <select name="editModeOfPurchase" required [(ngModel)]="draft.modeOfPurchase">
+                        <select name="editModeOfPurchase" required [ngModel]="draft.modeOfPurchase"
+                          (ngModelChange)="onModeOfPurchaseChange(draft, $event)">
                           @for (mode of purchaseModes; track mode.value) {
                             <option [ngValue]="mode.value">{{ mode.label }}</option>
                           }
@@ -437,14 +440,15 @@
                       @if (editingPart(part.id); as draft) {
                         <select name="editPartStatus" required [ngModel]="draft.partStatus"
                           (ngModelChange)="onPartStatusChange(draft, $event)">
-                          @for (status of partStatuses; track status.value) {
+                          @for (status of statusesForMode(draft.modeOfPurchase); track status.value) {
                             <option [ngValue]="status.value">{{ status.label }}</option>
                           }
                         </select>
                       } @else {
                         <span class="part-status" [class.status-not-started]="part.partStatus === 'NOT_STARTED'"
                           [class.status-in-progress]="part.partStatus === 'IN_PROGRESS'"
-                          [class.status-ready]="part.partStatus === 'READY_TO_PURCHASE'">
+                          [class.status-ready]="part.partStatus === 'READY_TO_PURCHASE'"
+                          [class.status-available-in-stock]="part.partStatus === 'AVAILABLE_IN_STOCK'">
                           {{ partStatusLabel(part.partStatus) }}
                         </span>
                       }

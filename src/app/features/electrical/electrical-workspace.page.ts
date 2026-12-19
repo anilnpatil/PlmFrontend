@@ -35,6 +35,7 @@ interface ElectricalPartDraft {
   filePath: string;
   startDate: string;
   completedDate: string;
+  version: number | null;
 }
 
 type ElectricalEditor =
@@ -119,6 +120,7 @@ export class ElectricalWorkspacePage {
     { value: 'NOT_STARTED', label: 'Not started' },
     { value: 'IN_PROGRESS', label: 'In progress' },
     { value: 'READY_TO_PURCHASE', label: 'Ready to purchase' },
+    { value: 'AVAILABLE_IN_STOCK', label: 'Available in stock' },
   ];
 
   constructor() {
@@ -175,6 +177,7 @@ export class ElectricalWorkspacePage {
       filePath: '',
       startDate: this.today(),
       completedDate: '',
+      version: null,
     });
     this.clearNotices();
   }
@@ -231,6 +234,7 @@ export class ElectricalWorkspacePage {
       filePath: part.filePath ?? '',
       startDate: part.startDate ?? '',
       completedDate: part.completedDate ?? '',
+      version: part.version,
     });
     this.clearNotices();
   }
@@ -250,6 +254,40 @@ export class ElectricalWorkspacePage {
   protected editingPart(partId: number): Extract<ElectricalEditor, { kind: 'part' }> | null {
     const editor = this.editor();
     return editor?.kind === 'part' && editor.id === partId ? editor : null;
+  }
+
+  protected onModeOfPurchaseChange(
+    editor: Extract<ElectricalEditor, { kind: 'part' }>,
+    mode: ElectricalModeOfPurchase,
+  ): void {
+    editor.modeOfPurchase = mode;
+    if (mode === 'STOCK') {
+      editor.partStatus = 'AVAILABLE_IN_STOCK';
+      editor.completedDate = '';
+    } else if (editor.partStatus === 'AVAILABLE_IN_STOCK') {
+      editor.partStatus = 'NOT_STARTED';
+    }
+  }
+
+  protected onBulkModeChange(
+    draft: ElectricalBulkPartDraft,
+    mode: ElectricalModeOfPurchase,
+  ): void {
+    draft.modeOfPurchase = mode;
+    if (mode === 'STOCK') {
+      draft.partStatus = 'AVAILABLE_IN_STOCK';
+      draft.completedDate = '';
+    } else if (draft.partStatus === 'AVAILABLE_IN_STOCK') {
+      draft.partStatus = 'NOT_STARTED';
+    }
+  }
+
+  protected statusesForMode(
+    mode: ElectricalModeOfPurchase,
+  ): Array<{ value: ElectricalPartStatus; label: string }> {
+    return mode === 'STOCK'
+      ? [{ value: 'AVAILABLE_IN_STOCK', label: 'Available in stock' }]
+      : this.partStatuses.filter((status) => status.value !== 'AVAILABLE_IN_STOCK');
   }
 
   protected onPartStatusChange(
@@ -724,6 +762,7 @@ export class ElectricalWorkspacePage {
       filePath,
       startDate: this.today(),
       completedDate: '',
+      version: null,
     };
   }
 
@@ -762,6 +801,7 @@ export class ElectricalWorkspacePage {
       filePath: draft.filePath.trim(),
       startDate: draft.startDate || null,
       completedDate: draft.completedDate || null,
+      version: draft.version,
     };
   }
 

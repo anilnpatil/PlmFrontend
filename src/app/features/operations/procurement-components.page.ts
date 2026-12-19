@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
 import { Component, Directive, HostListener, OnInit, computed, inject, signal } from '@angular/core';
-import { FormsModule, NgForm } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
@@ -43,6 +43,9 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
   protected readonly components = signal<ProcurementComponent[]>([]);
   protected readonly purchaseOrderDocuments = signal<PurchaseOrderDocument[]>([]);
   protected readonly selectedPartIds = signal<number[]>([]);
+  protected readonly editingDrafts = signal<Record<number, ProcurementWorkflowRequest>>({});
+  protected readonly editingPoIds = signal<ReadonlySet<number>>(new Set<number>());
+  protected readonly savingIds = signal<ReadonlySet<number>>(new Set<number>());
   protected readonly selectedComponents = computed(() => {
     const selected = new Set(this.selectedPartIds());
     return this.components().filter((component) => selected.has(component.designPartId));
@@ -153,7 +156,6 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     || !!this.subAssemblyFilter().trim()
     || !!this.quotationFilter()
     || !!this.purchaseOrderFilter());
-  protected readonly selectedPartId = signal<number | null>(null);
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly error = signal('');
@@ -162,7 +164,7 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
   protected readonly savingSupplier = signal(false);
   protected readonly supplierFormError = signal('');
   protected readonly supplierNameSeed = signal('');
-  protected draft: ProcurementWorkflowRequest = this.emptyDraft();
+  protected readonly supplierTargetPartId = signal<number | null>(null);
   protected readonly quotationStatuses: Array<{ value: QuotationStatus; label: string }> = [
     { value: 'NOT_REQUESTED', label: 'Not requested' },
     { value: 'REQUESTED', label: 'Requested' },
@@ -183,7 +185,7 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
 
   @HostListener('window:focus')
   protected refreshWhenWindowFocused(): void {
-    if (this.loading() || this.saving() || this.selectedPartId() !== null
+    if (this.loading() || this.saving() || Object.keys(this.editingDrafts()).length > 0
       || this.selectedPartIds().length > 0 || this.reviewOpen() || this.creatingPurchaseOrders()) {
       return;
     }
@@ -240,8 +242,7 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
 
   protected canSelectForPurchaseOrder(component: ProcurementComponent): boolean {
     return !this.savedPurchaseOrderFor(component)
-      && component.purchaseOrderStatus !== 'RELEASED'
-      && this.selectedPartId() === null;
+      && component.purchaseOrderStatus !== 'RELEASED';
   }
 
   protected savedPurchaseOrderFor(component: ProcurementComponent): PurchaseOrderDocument | undefined {
@@ -249,8 +250,11 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
       document.componentIds.includes(component.designPartId));
   }
 
-  protected willReleaseSavedOrder(component: ProcurementComponent): boolean {
-    return this.draft.purchaseOrderStatus === 'RELEASED'
+  protected willReleaseSavedOrder(
+    component: ProcurementComponent,
+    draft: ProcurementWorkflowRequest = this.draftFor(component),
+  ): boolean {
+    return draft.purchaseOrderStatus === 'RELEASED'
       && this.savedPurchaseOrderFor(component)?.status === 'DRAFT';
   }
 
@@ -416,62 +420,102 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
   }
 
   protected startEditing(component: ProcurementComponent): void {
-    const selectedPartId = this.selectedPartId();
-    if (selectedPartId === component.designPartId || this.saving()) {
+    if (this.isEditing(component) || this.savingIds().has(component.designPartId)) {
       return;
     }
-    if (selectedPartId !== null) {
-      this.error.set('Save or cancel the current row before editing another component.');
-      return;
-    }
-    this.selectedPartId.set(component.designPartId);
-    this.draft = {
-      supplierId: component.supplierId,
-      supplierName: component.supplierName,
-      quotationStatus: component.quotationStatus ?? 'NOT_REQUESTED',
-      quotationNumber: component.quotationNumber,
-      quotationRequestedDate: component.quotationRequestedDate,
-      quotationReceivedDate: component.quotationReceivedDate,
-      quotationPrice: component.quotationPrice,
-      negotiationPrice: component.negotiationPrice,
-      finalPrice: component.finalPrice,
-      purchaseOrderStatus: component.purchaseOrderStatus ?? 'NOT_RELEASED',
-      purchaseOrderReleasedDate: component.purchaseOrderReleasedDate,
-      leadTimeDays: component.leadTimeDays,
-    };
+    this.editingPoIds.update((ids) => {
+      const next = new Set(ids);
+      next.delete(component.designPartId);
+      return next;
+    });
+    this.editingDrafts.update((drafts) => ({
+      ...drafts,
+      [component.designPartId]: {
+        quantity: component.quantity,
+        supplierId: component.supplierId,
+        supplierName: component.supplierName,
+        quotationStatus: component.quotationStatus ?? 'NOT_REQUESTED',
+        quotationNumber: component.quotationNumber,
+        quotationRequestedDate: component.quotationRequestedDate,
+        quotationReceivedDate: component.quotationReceivedDate,
+        quotationPrice: component.quotationPrice,
+        negotiationPrice: component.negotiationPrice,
+        finalPrice: component.finalPrice,
+        purchaseOrderStatus: component.purchaseOrderStatus ?? 'NOT_RELEASED',
+        purchaseOrderReleasedDate: component.purchaseOrderReleasedDate,
+        leadTimeDays: component.leadTimeDays,
+      },
+    }));
     this.error.set('');
     this.message.set('');
   }
 
-  protected cancelEditing(): void {
-    this.selectedPartId.set(null);
+  protected startPoEditing(component: ProcurementComponent): void {
+    if (!this.savedPurchaseOrderFor(component) || this.isEditing(component)
+      || this.savingIds().has(component.designPartId)) {
+      return;
+    }
+    this.startEditing(component);
+    this.editingPoIds.update((ids) => new Set([...ids, component.designPartId]));
+  }
+
+  protected cancelEditing(component: ProcurementComponent): void {
+    this.editingDrafts.update((drafts) => {
+      const next = { ...drafts };
+      delete next[component.designPartId];
+      return next;
+    });
+    this.editingPoIds.update((ids) => {
+      const next = new Set(ids);
+      next.delete(component.designPartId);
+      return next;
+    });
     this.error.set('');
   }
 
-  protected updateQuotationStatus(status: QuotationStatus): void {
-    this.draft.quotationStatus = status;
-    if (status === 'REQUESTED') {
-      this.draft.quotationRequestedDate = this.today();
+  protected draftFor(component: ProcurementComponent): ProcurementWorkflowRequest {
+    return this.editingDrafts()[component.designPartId] ?? this.emptyDraft();
+  }
+
+  protected updateQuotationStatus(component: ProcurementComponent, status: QuotationStatus): void {
+    const draft = this.draftFor(component);
+    draft.quotationStatus = status;
+    if (status === 'NOT_REQUESTED') {
+      draft.quotationNumber = null;
+      draft.quotationRequestedDate = null;
+      draft.quotationReceivedDate = null;
+      draft.quotationPrice = null;
+      draft.negotiationPrice = null;
+    } else if (status === 'REQUESTED') {
+      draft.quotationRequestedDate = this.today();
+      draft.quotationNumber = null;
+      draft.quotationReceivedDate = null;
+      draft.quotationPrice = null;
+      draft.negotiationPrice = null;
     } else if (status === 'RECEIVED') {
-      this.draft.quotationRequestedDate ??= this.today();
-      this.draft.quotationReceivedDate = this.today();
+      draft.quotationRequestedDate ??= this.today();
+      draft.quotationReceivedDate = this.today();
     }
   }
 
-  protected updatePurchaseOrderStatus(status: PurchaseOrderStatus): void {
-    this.draft.purchaseOrderStatus = status;
+  protected updatePurchaseOrderStatus(component: ProcurementComponent, status: PurchaseOrderStatus): void {
+    const draft = this.draftFor(component);
+    draft.purchaseOrderStatus = status;
     if (status === 'RELEASED') {
-      this.draft.purchaseOrderReleasedDate = this.today();
+      draft.purchaseOrderReleasedDate = this.today();
+    } else {
+      draft.purchaseOrderReleasedDate = null;
     }
   }
 
-  protected get canReleasePurchaseOrder(): boolean {
-    if (this.draft.quotationStatus !== 'RECEIVED') {
+  protected canReleasePurchaseOrderFor(component: ProcurementComponent): boolean {
+    const draft = this.draftFor(component);
+    if (draft.quotationStatus !== 'RECEIVED') {
       return false;
     }
-    return !!this.draft.quotationNumber?.trim()
-      && this.isValidPrice(this.draft.quotationPrice)
-      && this.isValidPrice(this.draft.negotiationPrice);
+    return !!draft.quotationNumber?.trim()
+      && this.isValidPrice(draft.quotationPrice)
+      && this.isValidPrice(draft.negotiationPrice);
   }
 
   private isValidPrice(price: number | null): boolean {
@@ -495,15 +539,19 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     this.purchaseOrderFilter.set('');
   }
 
-  protected setSupplier(supplier: SupplierSuggestion | null): void {
-    this.draft = {
-      ...this.draft,
+  protected setSupplier(component: ProcurementComponent, supplier: SupplierSuggestion | null): void {
+    this.editingDrafts.update((drafts) => ({
+      ...drafts,
+      [component.designPartId]: {
+        ...(drafts[component.designPartId] ?? this.draftFor(component)),
       supplierId: supplier?.id ?? null,
       supplierName: supplier?.name ?? null,
-    };
+      },
+    }));
   }
 
-  protected openSupplierForm(name: string): void {
+  protected openSupplierForm(name: string, component: ProcurementComponent): void {
+    this.supplierTargetPartId.set(component.designPartId);
     this.supplierNameSeed.set(name);
     this.supplierFormError.set('');
     this.supplierFormOpen.set(true);
@@ -513,6 +561,7 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     if (!this.savingSupplier()) {
       this.supplierFormOpen.set(false);
       this.supplierFormError.set('');
+      this.supplierTargetPartId.set(null);
     }
   }
 
@@ -524,8 +573,13 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     this.supplierFormError.set('');
     this.suppliersService.create(request).subscribe({
       next: (supplier) => {
-        this.setSupplier(supplier);
+        const targetId = this.supplierTargetPartId();
+        const component = this.components().find((item) => item.designPartId === targetId);
+        if (component) {
+          this.setSupplier(component, supplier);
+        }
         this.supplierFormOpen.set(false);
+        this.supplierTargetPartId.set(null);
         this.savingSupplier.set(false);
         this.message.set(`${supplier.name} was added and selected.`);
       },
@@ -537,7 +591,7 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
   }
 
   protected isEditing(component: ProcurementComponent): boolean {
-    return this.selectedPartId() === component.designPartId;
+    return Object.prototype.hasOwnProperty.call(this.editingDrafts(), component.designPartId);
   }
 
   protected finalPricePreview(quantity: number, negotiationUnitPrice: number | null): number | null {
@@ -612,6 +666,24 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     });
   }
 
+  private refreshPurchaseOrder(savedOrder: PurchaseOrderDocument): void {
+    this.saving.set(true);
+    this.operationsService.refreshPurchaseOrder(
+      this.projectId, this.purchaseOrderDiscipline, this.purchaseOrderFlow, savedOrder.id,
+    ).subscribe({
+      next: (updated) => {
+        this.purchaseOrderDocuments.update((documents) =>
+          documents.map((document) => document.id === updated.id ? updated : document));
+        this.saving.set(false);
+        this.message.set(`${updated.poNumber} updated with the latest quantity and price.`);
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.error.set(this.describeError(error, 'The workflow was saved but the purchase order PDF could not be updated.'));
+      },
+    });
+  }
+
   private showFileError(error: unknown): void {
     const fallback =
       'Unable to access the server file. Check that the file exists and the application server can read it.';
@@ -641,38 +713,26 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     this.error.set(this.describeError(error, fallback));
   }
 
-  protected saveWorkflowFromKeyboard(event: Event, form: NgForm): void {
-    if (!(event.target instanceof HTMLInputElement) && !(event.target instanceof HTMLSelectElement)) {
+  protected saveWorkflow(component: ProcurementComponent): void {
+    const designPartId = component.designPartId;
+    if (!this.isEditing(component) || this.savingIds().has(designPartId)) {
       return;
     }
-    event.preventDefault();
-    if (form.invalid) {
-      form.control.markAllAsTouched();
-      return;
-    }
-    this.saveWorkflow();
-  }
-
-  protected saveWorkflow(): void {
-    const designPartId = this.selectedPartId();
-    if (designPartId === null || this.saving()) {
-      return;
-    }
-    if (this.draft.quotationStatus !== 'NOT_REQUESTED' && !this.draft.quotationRequestedDate) {
+    const draft = this.draftFor(component);
+    if (draft.quotationStatus !== 'NOT_REQUESTED' && !draft.quotationRequestedDate) {
       this.error.set('Enter the date the supplier quotation was requested.');
       return;
     }
-    if (this.draft.quotationStatus === 'RECEIVED' && !this.draft.quotationReceivedDate) {
+    if (draft.quotationStatus === 'RECEIVED' && !draft.quotationReceivedDate) {
       this.error.set('Enter the date the supplier quotation was received.');
       return;
     }
-    if (this.draft.purchaseOrderStatus === 'RELEASED' && !this.draft.purchaseOrderReleasedDate) {
+    if (draft.purchaseOrderStatus === 'RELEASED' && !draft.purchaseOrderReleasedDate) {
       this.error.set(`Enter the ${this.flowLabel.toLowerCase()} order release date.`);
       return;
     }
-    const component = this.components().find((item) => item.designPartId === designPartId);
-    if (component && this.willReleaseSavedOrder(component)) {
-      if (this.hasUnsavedWorkflowChanges(component)) {
+    if (this.willReleaseSavedOrder(component, draft)) {
+      if (this.hasUnsavedWorkflowChanges(component, draft)) {
         this.error.set('Save other workflow changes before releasing the saved purchase order.');
         return;
       }
@@ -682,41 +742,75 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
         return;
       }
     }
+    this.savingIds.update((ids) => new Set([...ids, designPartId]));
     this.saving.set(true);
     this.error.set('');
     this.message.set('');
     const update = this.flowType === 'purchase'
-      ? this.operationsService.updatePurchaseComponent(this.projectId, designPartId, this.draft)
+      ? this.operationsService.updatePurchaseComponent(this.projectId, designPartId, draft)
       : this.flowType === 'manufacturing'
-        ? this.operationsService.updateManufacturingComponent(this.projectId, designPartId, this.draft)
+        ? this.operationsService.updateManufacturingComponent(this.projectId, designPartId, draft)
         : this.flowType === 'electricalPurchase'
-          ? this.operationsService.updateElectricalPurchaseComponent(this.projectId, designPartId, this.draft)
-          : this.operationsService.updateElectricalManufacturingComponent(this.projectId, designPartId, this.draft);
+          ? this.operationsService.updateElectricalPurchaseComponent(this.projectId, designPartId, draft)
+          : this.operationsService.updateElectricalManufacturingComponent(this.projectId, designPartId, draft);
     update.subscribe({
       next: (updated) => {
         this.components.update((components) => components.map((component) =>
           component.designPartId === updated.designPartId ? updated : component));
+        const isPoEdit = this.editingPoIds().has(updated.designPartId);
+        this.editingDrafts.update((drafts) => {
+          const next = { ...drafts };
+          delete next[updated.designPartId];
+          return next;
+        });
+        this.editingPoIds.update((ids) => {
+          const next = new Set(ids);
+          next.delete(updated.designPartId);
+          return next;
+        });
+        this.savingIds.update((ids) => {
+          const next = new Set(ids);
+          next.delete(updated.designPartId);
+          return next;
+        });
         this.saving.set(false);
-        this.selectedPartId.set(null);
-        this.message.set(`Workflow saved for ${updated.partNumber}.`);
+        if (isPoEdit) {
+          const savedOrder = this.savedPurchaseOrderFor(updated);
+          if (savedOrder) {
+            this.refreshPurchaseOrder(savedOrder);
+          } else {
+            this.message.set(`Workflow saved for ${updated.partNumber}.`);
+          }
+        } else {
+          this.message.set(`Workflow saved for ${updated.partNumber}.`);
+        }
       },
       error: (error: unknown) => {
+        this.savingIds.update((ids) => {
+          const next = new Set(ids);
+          next.delete(designPartId);
+          return next;
+        });
         this.saving.set(false);
         this.error.set(this.describeError(error, 'Unable to save the component workflow.'));
       },
     });
   }
 
-  private hasUnsavedWorkflowChanges(component: ProcurementComponent): boolean {
-    return this.draft.supplierId !== component.supplierId
-      || this.draft.supplierName !== component.supplierName
-      || this.draft.quotationStatus !== (component.quotationStatus ?? 'NOT_REQUESTED')
-      || this.draft.quotationNumber !== component.quotationNumber
-      || this.draft.quotationRequestedDate !== component.quotationRequestedDate
-      || this.draft.quotationReceivedDate !== component.quotationReceivedDate
-      || this.draft.quotationPrice !== component.quotationPrice
-      || this.draft.negotiationPrice !== component.negotiationPrice
-      || this.draft.leadTimeDays !== component.leadTimeDays;
+  private hasUnsavedWorkflowChanges(
+    component: ProcurementComponent,
+    draft: ProcurementWorkflowRequest,
+  ): boolean {
+    return draft.quantity !== component.quantity
+      || draft.supplierId !== component.supplierId
+      || draft.supplierName !== component.supplierName
+      || draft.quotationStatus !== (component.quotationStatus ?? 'NOT_REQUESTED')
+      || draft.quotationNumber !== component.quotationNumber
+      || draft.quotationRequestedDate !== component.quotationRequestedDate
+      || draft.quotationReceivedDate !== component.quotationReceivedDate
+      || draft.quotationPrice !== component.quotationPrice
+      || draft.negotiationPrice !== component.negotiationPrice
+      || draft.leadTimeDays !== component.leadTimeDays;
   }
 
   private releaseSavedOrder(document: PurchaseOrderDocument): void {
@@ -729,7 +823,20 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
       next: (released) => {
         this.purchaseOrderDocuments.update((documents) => documents.map((item) =>
           item.id === released.id ? released : item));
-        this.selectedPartId.set(null);
+        this.editingDrafts.update((drafts) => {
+          const next = { ...drafts };
+          for (const id of released.componentIds) {
+            delete next[id];
+          }
+          return next;
+        });
+        this.savingIds.update((ids) => {
+          const next = new Set(ids);
+          for (const id of released.componentIds) {
+            next.delete(id);
+          }
+          return next;
+        });
         this.saving.set(false);
         this.message.set(
           `${released.poNumber} released. All ${released.lineCount} parts on it are now marked released.`);
@@ -792,6 +899,7 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
 
   private emptyDraft(): ProcurementWorkflowRequest {
     return {
+      quantity: 1,
       supplierId: null,
       supplierName: null,
       quotationStatus: 'NOT_REQUESTED',

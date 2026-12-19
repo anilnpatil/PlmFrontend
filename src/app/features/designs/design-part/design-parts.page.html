@@ -160,7 +160,8 @@
             <input name="make" [(ngModel)]="partDraft.make" maxlength="100" />
           </label>
           <label>Mode of purchase
-            <select name="modeOfPurchase" [(ngModel)]="partDraft.modeOfPurchase" required>
+            <select name="modeOfPurchase" [ngModel]="partDraft.modeOfPurchase"
+              (ngModelChange)="onDraftModeChange($event)" required>
               @for (mode of purchaseModes; track mode.value) {
                 <option [ngValue]="mode.value">{{ mode.label }}</option>
               }
@@ -169,7 +170,7 @@
           <label>Part status
             <select name="partStatus" [ngModel]="partDraft.partStatus"
               (ngModelChange)="onDraftPartStatusChange($event)" required>
-              @for (status of createPartStatuses(); track status.value) {
+              @for (status of statusesForMode(partDraft.modeOfPurchase); track status.value) {
                 <option [ngValue]="status.value">{{ status.label }}</option>
               }
             </select>
@@ -268,7 +269,8 @@
                       maxlength="2000" rows="2"></textarea></td>
                     <td><input [name]="'bulkPartMake-' + index" [(ngModel)]="draft.make" maxlength="100" /></td>
                     <td>
-                      <select [name]="'bulkPartMode-' + index" [(ngModel)]="draft.modeOfPurchase" required>
+                      <select [name]="'bulkPartMode-' + index" [ngModel]="draft.modeOfPurchase"
+                        (ngModelChange)="onBulkModeChange(draft, $event)" required>
                         @for (mode of purchaseModes; track mode.value) {
                           <option [ngValue]="mode.value">{{ mode.label }}</option>
                         }
@@ -478,7 +480,8 @@
                     </td>
                     <td>
                       @if (editingPart()?.id === row.part.id) {
-                        <select name="editModeOfPurchase" [(ngModel)]="partDraft.modeOfPurchase"
+                        <select name="editModeOfPurchase" [ngModel]="partDraft.modeOfPurchase"
+                          (ngModelChange)="onDraftModeChange($event)"
                           aria-label="Mode of purchase" required>
                           @for (mode of purchaseModes; track mode.value) {
                             <option [ngValue]="mode.value">{{ mode.label }}</option>
@@ -493,10 +496,12 @@
                         <select name="editPartStatus" [ngModel]="partDraft.partStatus"
                           (ngModelChange)="onDraftPartStatusChange($event)"
                           aria-label="Part status" required>
-                          @for (status of partStatuses; track status.value) {
+                          @for (status of statusesForMode(partDraft.modeOfPurchase); track status.value) {
                             <option [ngValue]="status.value">{{ status.label }}</option>
                           }
                         </select>
+                      } @else if (row.part.modeOfPurchase === 'STOCK') {
+                        <span class="part-status status-available-in-stock">Available in stock</span>
                       } @else if (canEditPart(row.part)) {
                         <select class="part-status status-select"
                           [class.status-not-started]="row.part.partStatus === 'NOT_STARTED'"
@@ -507,7 +512,7 @@
                           [disabled]="updatingPartStatuses().has(row.part.id)"
                           [attr.aria-label]="'Update status for ' + row.part.partNumber"
                           (ngModelChange)="updatePartStatus(row.part, $event)">
-                          @for (status of partStatuses; track status.value) {
+                          @for (status of statusesForMode(row.part.modeOfPurchase); track status.value) {
                             <option [value]="status.value">{{ status.label }}</option>
                           }
                         </select>

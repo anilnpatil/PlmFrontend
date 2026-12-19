@@ -229,6 +229,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .status-not-started { color: #475569; border-color: #cbd5e1; background: #f1f5f9; }
 .status-in-progress { color: #854d0e; border-color: #facc15; background: #fef9c3; }
 .status-ready { color: #166534; border-color: #86efac; background: #dcfce7; }
+.status-available-in-stock { color: #075985; border-color: #7dd3fc; background: #e0f2fe; }
 @media (max-width: 700px) {
   .form-grid { grid-template-columns: 1fr; }
   .full-width { grid-column: auto; }

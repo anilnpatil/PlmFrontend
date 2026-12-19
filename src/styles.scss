@@ -92,8 +92,44 @@ input:focus-visible {
 .po-selection-help { margin: -3px 0 8px; color: #87530a; font-size: 11px; }
 .po-select-all { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
 .po-select-all input { width: 16px; height: 16px; margin: 0; }
+.muted-cell-value { color: #94a3b8; }
 .components-table .po-select-column { width: 40px; min-width: 40px; text-align: center; }
-.components-table .po-select-column input { width: 16px; min-width: 16px; height: 16px; margin: 0; padding: 0; }
+.components-table .po-select-column input { display: block; box-sizing: border-box; width: 16px; min-width: 16px; height: 16px; aspect-ratio: 1 / 1; margin: 0 auto; padding: 0; flex: 0 0 16px; }
+.components-table.purchase-order-select-table tbody .po-select-column input.po-generated-checkbox {
+  appearance: none;
+  width: 16px !important;
+  min-width: 16px !important;
+  max-width: 16px !important;
+  height: 16px !important;
+  min-height: 16px !important;
+  max-height: 16px !important;
+  aspect-ratio: 1 / 1;
+  box-sizing: border-box !important;
+  border: 1px solid #d99a00;
+  border-radius: 3px;
+  background: #ffd54a;
+  opacity: 1;
+}
+.components-table.purchase-order-select-table tbody .po-select-column input.po-released-checkbox {
+  appearance: none;
+  width: 16px !important;
+  min-width: 16px !important;
+  max-width: 16px !important;
+  height: 16px !important;
+  min-height: 16px !important;
+  max-height: 16px !important;
+  aspect-ratio: 1 / 1;
+  box-sizing: border-box !important;
+  border: 1px solid #15803d;
+  border-radius: 3px;
+  background: #22c55e;
+  opacity: 1;
+}
+.components-table .po-select-column input.po-generated-checkbox:disabled,
+.components-table .po-select-column input.po-released-checkbox:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+}
 .components-table.purchase-order-select-table tr > :first-child { left: 0; width: 40px; min-width: 40px; max-width: 40px; }
 .components-table.purchase-order-select-table tr > :nth-child(2) { left: 40px; width: 120px; min-width: 120px; max-width: 120px; }
 .components-table.purchase-order-select-table tr > :nth-child(3) { left: 160px; width: 145px; min-width: 145px; max-width: 145px; }
@@ -614,6 +650,12 @@ input:focus-visible {
 .topbar-project-links a:hover,
 .topbar-project-links button:hover {
   background: #f5f7fb;
+}
+
+.topbar-project-links a.active {
+  border-color: #b7c9ff;
+  color: #174ea6;
+  background: #eef4ff;
 }
 
 .icon-button {
@@ -1527,7 +1569,7 @@ input:focus-visible {
 .design-parts-page .file-browser-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  z-index: 40;
   display: grid;
   place-items: center;
   padding: 20px;
