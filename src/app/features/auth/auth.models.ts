@@ -2,6 +2,7 @@ export interface AuthUser {
   id: number;
   email: string;
   fullName: string;
+  mobileNumber?: string | null;
   active: boolean;
   roles: string[];
 }

@@ -713,11 +713,17 @@ export class DesignPartsPage {
       return;
     }
     this.saving.set(true);
-    this.designsService.updatePart(
-      this.projectId,
-      part.id,
-      this.partRequest(this.partDraft, part.mainAssemblyId, part.subAssemblyId),
-    ).subscribe({
+    this.updatePartWithLatestVersion(part);
+  }
+
+  private updatePartWithLatestVersion(part: DesignPart, retried = false): void {
+    if (part.mainAssemblyId === null) {
+      this.saving.set(false);
+      this.error.set(`Unable to update part ${part.partNumber}. Main assembly is missing.`);
+      return;
+    }
+    const request = this.partRequest(this.partDraft, part.mainAssemblyId, part.subAssemblyId);
+    this.designsService.updatePart(this.projectId, part.id, request).subscribe({
       next: (updatedPart) => {
         this.replacePart(updatedPart);
         this.saving.set(false);
@@ -725,6 +731,37 @@ export class DesignPartsPage {
         this.message.set(`Part ${updatedPart.partNumber} updated.`);
       },
       error: (error: unknown) => {
+        if (!retried && error instanceof HttpErrorResponse && error.status === 409) {
+          this.designsService.workspace(this.projectId).subscribe({
+            next: (workspace) => {
+              const latest = workspace.mainAssemblies
+                .flatMap((mainAssembly) => [
+                  ...mainAssembly.parts,
+                  ...mainAssembly.subAssemblies.flatMap((subAssembly) => subAssembly.parts),
+                ])
+                .find((item) => item.id === part.id);
+              if (!latest) {
+                this.saving.set(false);
+                this.error.set(`Unable to update part ${part.partNumber}. The part is no longer available.`);
+                return;
+              }
+              this.permissions.set(workspace.permissions);
+              if (!workspace.permissions.canUpdateParts
+                || (latest.partStatus === 'READY_TO_PURCHASE' && !this.isSystemAdmin())) {
+                this.saving.set(false);
+                this.error.set('You do not have permission to update this part.');
+                return;
+              }
+              this.partDraft.version = latest.version;
+              this.updatePartWithLatestVersion(latest, true);
+            },
+            error: (reloadError: unknown) => {
+              this.saving.set(false);
+              this.error.set(this.describeError(reloadError, `Unable to reload part ${part.partNumber}.`));
+            },
+          });
+          return;
+        }
         this.saving.set(false);
         this.error.set(this.describeError(error, `Unable to update part ${part.partNumber}.`));
       },

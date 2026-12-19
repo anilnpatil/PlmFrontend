@@ -1,0 +1,77 @@
+<section class="controls-page">
+  <nav class="controls-breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/features/controls">Controls</a>
+    <span aria-hidden="true">/</span>
+    <strong>{{ project()?.projectName || 'Project' }}</strong>
+  </nav>
+
+  @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
+
+  @if (loading()) {
+    <p class="panel empty-state" role="status">Loading Controls tracking…</p>
+  } @else {
+    <header class="controls-header">
+      <div>
+        <p class="eyebrow">CONTROLS</p>
+        <h1>{{ project()?.projectName }}</h1>
+        <p>{{ project()?.projectNumber }} · {{ project()?.customerName }}</p>
+      </div>
+      <a class="secondary-button" routerLink="/features/controls">All Controls projects</a>
+    </header>
+
+    <section class="controls-summary" aria-label="Controls progress summary">
+      <article><span>Total stages</span><strong>{{ stages().length }}</strong></article>
+      <article class="in-progress"><span>In progress</span><strong>{{ inProgressCount() }}</strong></article>
+      <article class="completed"><span>Completed</span><strong>{{ completedCount() }}</strong></article>
+    </section>
+
+    <section class="controls-table-panel" aria-label="Controls stage tracking">
+      <div class="controls-table-heading">
+        <div>
+          <p class="eyebrow">PROJECT TRACKING</p>
+          <h2>Controls lifecycle stages</h2>
+        </div>
+        <span>Dates update automatically with status</span>
+      </div>
+
+      <div class="table-scroll">
+        <table class="controls-table">
+          <thead>
+            <tr>
+              <th>Stage</th>
+              <th>Status</th>
+              <th>Start date</th>
+              <th>Complete date</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (view of stageViews; track view.key) {
+              @if (stageFor(view.key); as record) {
+                <tr>
+                  <td class="stage-name">{{ view.label }}</td>
+                  <td>
+                    <select
+                      [ngModel]="record.status"
+                      [disabled]="isSaving(record.stage)"
+                      (ngModelChange)="updateStatus(record, $event)"
+                      [class.status-not-started]="record.status === 'NOT_STARTED'"
+                      [class.status-in-progress]="record.status === 'IN_PROGRESS'"
+                      [class.status-completed]="record.status === 'COMPLETED'"
+                      [attr.aria-label]="'Status for ' + view.label">
+                      <option value="NOT_STARTED">Not started</option>
+                      <option value="IN_PROGRESS">In progress</option>
+                      <option value="COMPLETED">Completed</option>
+                    </select>
+                  </td>
+                  <td>{{ record.startDate || '—' }}</td>
+                  <td>{{ record.completeDate || '—' }}</td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</section>

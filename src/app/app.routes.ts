@@ -2,6 +2,8 @@ import { Routes } from '@angular/router';
 import { AccessDeniedPage } from './features/auth/access-denied.page';
 import { authGuard } from './features/auth/auth.guard';
 import { LoginPage } from './features/auth/login.page';
+import { RegisterPage } from './features/auth/register.page';
+import { AccountPage } from './features/auth/account.page';
 import { UsersPage } from './features/admin/users/users.page';
 import { RolesPage } from './features/admin/roles/roles.page';
 import { ProjectsPage } from './features/projects/projects.page';
@@ -26,6 +28,7 @@ import { MainLayoutComponent } from './layout/main-layout.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginPage },
+  { path: 'register', component: RegisterPage },
   { path: 'access-denied', component: AccessDeniedPage },
   {
     path: 'admin/users',
@@ -45,6 +48,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       { path: '', pathMatch: 'full', component: OverviewDashboardPage },
+      { path: 'account', component: AccountPage },
       {
         path: 'team-assignments',
         loadComponent: () => import('./features/projects/assignments/project-assignments.page')
@@ -101,6 +105,11 @@ export const routes: Routes = [
         path: 'projects/:projectId/assembly',
         loadComponent: () => import('./features/operations/assembly-components.page')
           .then((module) => module.AssemblyComponentsPage),
+      },
+      {
+        path: 'projects/:projectId/controls',
+        loadComponent: () => import('./features/controls/controls.component')
+          .then((module) => module.ControlsPage),
       },
       {
         path: 'suppliers',

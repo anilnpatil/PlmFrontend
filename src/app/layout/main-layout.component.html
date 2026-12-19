@@ -67,7 +67,7 @@
         <span>Help center</span>
       </button>
       <div class="sidebar-user">
-        <span class="user-avatar">AN</span>
+        <span class="user-avatar" [attr.aria-label]="auth.user()?.fullName || 'User'">{{ userInitials() }}</span>
         <span class="user-copy"><strong>{{ auth.user()?.fullName }}</strong><small>{{ auth.user()?.email }}</small></span>
       </div>
       <button class="sidebar-logout-button" type="button" title="Sign out" (click)="logout()">
@@ -202,7 +202,9 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
           <span class="notification-dot"></span>
         </button>
-        <button class="topbar-avatar" type="button" aria-label="Open account menu">AN</button>
+        <a class="topbar-avatar" routerLink="/account" aria-label="Open account page">
+          {{ userInitials() }}
+        </a>
       </div>
     </header>
 

@@ -14,6 +14,24 @@ export type QualityStatus = 'PENDING' | 'OK' | 'NOT_OK' | 'REWORK';
 export type ElectricalModeOfPurchase = 'PURCHASE' | 'MANUFACTURE' | 'STOCK';
 export type AvailabilityStatus = 'AVAILABLE' | 'UNAVAILABLE';
 export type AssemblyStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
+export type ControlsStage =
+  | 'PRE_PROGRAMMING'
+  | 'HMI_DEVELOPMENT'
+  | 'SPECIAL_DEVICE_CONFIGURATION_CHECKING'
+  | 'IO_CHECKING'
+  | 'MANUAL_MODE'
+  | 'AUTO_SEQUENCE'
+  | 'TESTING_THE_OPERATION'
+  | 'ALARM'
+  | 'DATA_LOGGING';
+export type ControlsStageStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
+
+export interface ControlsStageRecord {
+  stage: ControlsStage;
+  status: ControlsStageStatus;
+  startDate: string | null;
+  completeDate: string | null;
+}
 
 export interface ProcurementComponent {
   designPartId: number;
@@ -461,6 +479,21 @@ export class OperationsService {
     return this.http.post<AssemblyComponent>(
       `${this.projectUrl(projectId)}/assembly/components/${designPartId}/complete`,
       null,
+    );
+  }
+
+  controlsStages(projectId: number): Observable<ControlsStageRecord[]> {
+    return this.http.get<ControlsStageRecord[]>(`${this.projectUrl(projectId)}/controls/stages`);
+  }
+
+  updateControlsStage(
+    projectId: number,
+    stage: ControlsStage,
+    status: ControlsStageStatus,
+  ): Observable<ControlsStageRecord> {
+    return this.http.put<ControlsStageRecord>(
+      `${this.projectUrl(projectId)}/controls/stages/${stage}`,
+      { status },
     );
   }
 

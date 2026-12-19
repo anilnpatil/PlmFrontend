@@ -18,12 +18,19 @@ import { AdminApiService, Role } from '../admin-api.service';
       <form class="panel form" (ngSubmit)="saveUser()" #form="ngForm">
         <h2>{{ editingId() === null ? 'Create account' : 'Update account' }}</h2>
         <label>Full name<input name="fullName" [(ngModel)]="fullName" required maxlength="120" /></label>
-        @if (editingId() === null) {
-          <label>Email<input name="email" type="email" [(ngModel)]="email" required email /></label>
-        }
+        <label>Email<input name="email" type="email" [(ngModel)]="email" required email /></label>
+        <label>Mobile number<input name="mobileNumber" type="tel" [(ngModel)]="mobileNumber"
+          maxlength="25" placeholder="+91 98765 43210" /></label>
         <label>{{ editingId() === null ? 'Initial password' : 'New password (optional)' }}
-          <input name="password" type="password" [(ngModel)]="password"
-            [required]="editingId() === null" [minlength]="password ? 12 : null" />
+          <span class="password-input">
+            <input name="password" [type]="passwordVisible() ? 'text' : 'password'" [(ngModel)]="password"
+              [required]="editingId() === null" minlength="12" maxlength="72"
+              autocomplete="new-password" />
+            <button type="button" class="password-toggle" (click)="togglePasswordVisibility()"
+              [attr.aria-label]="passwordVisible() ? 'Hide password' : 'View password'">
+              {{ passwordVisible() ? 'Hide' : 'View' }}
+            </button>
+          </span>
         </label>
         <div class="role-field">
           <span class="field-label">Roles</span>
@@ -61,7 +68,8 @@ import { AdminApiService, Role } from '../admin-api.service';
         @if (users().length === 0) { <p>No users found.</p> }
         @for (user of users(); track user.id) {
           <article class="user-row">
-            <div><strong>{{ user.fullName }}</strong><span>{{ user.email }}</span></div>
+            <div><strong>{{ user.fullName }}</strong><span>{{ user.email }}</span>
+              <span>{{ user.mobileNumber || 'No mobile number' }}</span></div>
             <div><span>{{ user.roles.join(', ') || 'No roles' }}</span>
               <span class="status" [class.inactive]="!user.active">{{ user.active ? 'Active' : 'Inactive' }}</span></div>
             <div class="actions">
@@ -86,6 +94,10 @@ import { AdminApiService, Role } from '../admin-api.service';
     .form { display: grid; gap: 12px; }
     label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
     input { padding: 10px; border: 1px solid #cbd3e0; border-radius: 7px; font: inherit; }
+    .password-input { display: grid; grid-template-columns: 1fr auto; }
+    .password-input input { border-radius: 7px 0 0 7px; }
+    .password-toggle { border: 1px solid #cbd3e0; border-left: 0; border-radius: 0 7px 7px 0;
+      color: #4057a5; background: #f7f8fb; padding: 0 12px; }
     .role-field { display: grid; gap: 8px; }
     .field-label { font-size: 14px; font-weight: 600; }
     .role-picker { position: relative; width: fit-content; min-width: 190px; }
@@ -119,8 +131,10 @@ export class UsersPage {
   protected readonly error = signal('');
   protected readonly message = signal('');
   protected readonly busy = signal(false);
+  protected readonly passwordVisible = signal(false);
   protected fullName = '';
   protected email = '';
+  protected mobileNumber = '';
   protected password = '';
   protected selectedRoleCodes: string[] = [];
 
@@ -142,10 +156,13 @@ export class UsersPage {
           fullName: this.fullName.trim(),
           email: this.email.trim(),
           password: this.password,
+          mobileNumber: this.mobileNumber.trim(),
           roleCodes: this.selectedRoleCodes,
         })
       : this.api.updateUser(this.editingId()!, {
+          email: this.email.trim(),
           fullName: this.fullName.trim(),
+          mobileNumber: this.mobileNumber.trim(),
           ...(this.password ? { password: this.password } : {}),
           roleCodes: this.selectedRoleCodes,
         });
@@ -169,6 +186,7 @@ export class UsersPage {
     this.editingId.set(user.id);
     this.fullName = user.fullName;
     this.email = user.email;
+    this.mobileNumber = user.mobileNumber ?? '';
     this.password = '';
     this.selectedRoleCodes = [...user.roles];
   }
@@ -177,7 +195,9 @@ export class UsersPage {
     this.editingId.set(null);
     this.fullName = '';
     this.email = '';
+    this.mobileNumber = '';
     this.password = '';
+    this.passwordVisible.set(false);
     this.selectedRoleCodes = [];
   }
 
@@ -199,6 +219,10 @@ export class UsersPage {
     this.selectedRoleCodes = selected
       ? [...this.selectedRoleCodes, roleCode]
       : this.selectedRoleCodes.filter((code) => code !== roleCode);
+  }
+
+  protected togglePasswordVisibility(): void {
+    this.passwordVisible.update((visible) => !visible);
   }
 
   protected roleSelectionLabel(): string {

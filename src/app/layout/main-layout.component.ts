@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../features/auth/auth.service';
@@ -66,7 +66,7 @@ interface NavigationGroup {
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.scss',
 })
-export class MainLayoutComponent {
+export class MainLayoutComponent implements AfterViewInit, OnDestroy {
   protected readonly auth = inject(AuthService);
   private readonly location = inject(Location);
   private readonly projectsService = inject(ProjectsService);
@@ -79,6 +79,9 @@ export class MainLayoutComponent {
   protected readonly projectHeaderName = signal('');
   private readonly designPartsHeaderActions = signal<DesignPartsHeaderActions | null>(null);
   private projectHeaderRequestId = 0;
+  private noticeObserver: MutationObserver | null = null;
+  private readonly noticeTimers = new WeakMap<Element, ReturnType<typeof window.setTimeout>>();
+  private readonly noticeTexts = new WeakMap<Element, string>();
   protected readonly showingFeature = computed(() => [
     'Overview',
     'Projects',
@@ -107,6 +110,7 @@ export class MainLayoutComponent {
     'Assembly',
     'FAT',
     'SAT',
+    'Account',
   ].includes(this.activeTitle()));
 
   constructor() {
@@ -118,6 +122,47 @@ export class MainLayoutComponent {
         this.setActiveTitle(event.urlAfterRedirects);
         this.updateProjectHeader(event.urlAfterRedirects);
       });
+  }
+
+  ngAfterViewInit(): void {
+    this.scanNotices();
+    this.noticeObserver = new MutationObserver(() => this.scanNotices());
+    this.noticeObserver.observe(document.body, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.noticeObserver?.disconnect();
+  }
+
+  private scanNotices(): void {
+    const notices = document.body.querySelectorAll<HTMLElement>('.notice.success, .notice.error');
+    notices.forEach((notice) => {
+      if (notice.hidden) {
+        return;
+      }
+      const text = notice.textContent?.trim() ?? '';
+      if (!text) {
+        return;
+      }
+      const previousText = this.noticeTexts.get(notice);
+      if (previousText === text) {
+        return;
+      }
+      this.noticeTexts.set(notice, text);
+      const existingTimer = this.noticeTimers.get(notice);
+      if (existingTimer !== undefined) {
+        window.clearTimeout(existingTimer);
+      }
+      const timer = window.setTimeout(() => {
+        notice.hidden = true;
+        this.noticeTimers.delete(notice);
+      }, 5000);
+      this.noticeTimers.set(notice, timer);
+    });
   }
 
   protected readonly navigationGroups: NavigationGroup[] = [
@@ -249,12 +294,28 @@ export class MainLayoutComponent {
     this.location.back();
   }
 
+  protected userInitials(): string {
+    const name = this.auth.user()?.fullName?.trim();
+    if (!name) {
+      return 'U';
+    }
+    const parts = name.split(/\s+/).filter((part) => part.length > 0);
+    if (parts.length === 1) {
+      return parts[0].slice(0, 2).toUpperCase();
+    }
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  }
+
   protected navigateTo(label: string): void {
     this.activeTitle.set(label);
     this.closeMobileMenu();
   }
 
   private setActiveTitle(url: string): void {
+    if (url.startsWith('/account')) {
+      this.activeTitle.set('Account');
+      return;
+    }
     if (url === '/') {
       this.activeTitle.set('Overview');
       return;

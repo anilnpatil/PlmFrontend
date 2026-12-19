@@ -1,13 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { AuthService } from './auth.service';
 
 @Component({
   selector: 'app-login-page',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   template: `
     <main class="login-page">
       <form class="login-card" (ngSubmit)="submit()" #form="ngForm">
@@ -21,14 +22,20 @@ import { AuthService } from './auth.service';
         <input id="email" name="email" type="email" autocomplete="username"
           [(ngModel)]="email" required email />
         <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password"
-          [(ngModel)]="password" required />
+        <div class="password-input">
+          <input id="password" name="password" [type]="passwordVisible() ? 'text' : 'password'"
+            autocomplete="current-password" [(ngModel)]="password" required />
+          <button type="button" class="password-toggle" (click)="togglePasswordVisibility()">
+            {{ passwordVisible() ? 'Hide' : 'View' }}
+          </button>
+        </div>
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
         }
         <button type="submit" [disabled]="form.invalid || submitting()">
           {{ submitting() ? 'Signing in…' : 'Sign in' }}
         </button>
+        <a routerLink="/register">Create a new account</a>
       </form>
     </main>
   `,
@@ -39,6 +46,11 @@ import { AuthService } from './auth.service';
     .eyebrow { margin: 0; color: #5267a9; font-size: 12px; font-weight: 700; letter-spacing: .08em; }
     h1 { margin: 4px 0 0; color: #17233b; }
     .intro { margin: 0 0 8px; color: #617087; }
+    .password-input { display: grid; grid-template-columns: 1fr auto; }
+    .password-input input { border-radius: 8px 0 0 8px; }
+    .password-toggle { margin: 0; border: 1px solid #cbd3e0; border-left: 0; border-radius: 0 8px 8px 0;
+      background: #f7f8fb; color: #4057a5; }
+    a { text-align: center; color: #4057a5; text-decoration: none; }
     .session-message { margin: 0 0 4px; padding: 10px 12px; border-radius: 8px; background: #fff7e6; color: #8a5a00; font-size: 14px; }
     label { color: #344158; font-size: 14px; font-weight: 600; }
     input { box-sizing: border-box; width: 100%; padding: 12px; border: 1px solid #cbd3e0; border-radius: 8px; font: inherit; }
@@ -55,6 +67,7 @@ export class LoginPage {
   protected password = '';
   protected readonly error = signal('');
   protected readonly submitting = signal(false);
+  protected readonly passwordVisible = signal(false);
   protected readonly sessionMessage = signal(
     this.route.snapshot.queryParamMap.get('reason') === 'idle'
       || this.auth.sessionExpiredByIdle()
@@ -79,5 +92,9 @@ export class LoginPage {
       },
       complete: () => this.submitting.set(false),
     });
+  }
+
+  protected togglePasswordVisibility(): void {
+    this.passwordVisible.update((visible) => !visible);
   }
 }

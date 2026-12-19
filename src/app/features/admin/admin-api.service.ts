@@ -43,11 +43,23 @@ export class AdminApiService {
     return this.http.get<Role[]>(`${this.api}/admin/roles`);
   }
 
-  createUser(body: { email: string; password: string; fullName: string; roleCodes: string[] }): Observable<AuthUser> {
+  createUser(body: {
+    email: string;
+    password: string;
+    fullName: string;
+    mobileNumber: string;
+    roleCodes: string[];
+  }): Observable<AuthUser> {
     return this.http.post<AuthUser>(`${this.api}/admin/users`, body);
   }
 
-  updateUser(userId: number, body: { fullName: string; password?: string; roleCodes: string[] }): Observable<AuthUser> {
+  updateUser(userId: number, body: {
+    email: string;
+    fullName: string;
+    mobileNumber: string;
+    password?: string;
+    roleCodes: string[];
+  }): Observable<AuthUser> {
     return this.http.put<AuthUser>(`${this.api}/admin/users/${userId}`, body);
   }
 

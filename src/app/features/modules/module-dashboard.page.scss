@@ -73,3 +73,85 @@ h2 {
   margin-bottom: 6px;
   font-size: 17px;
 }
+
+.notice.error {
+  padding: 11px 13px;
+  border-radius: 8px;
+  color: #a52d39;
+  background: #fff0f1;
+}
+
+.controls-project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.controls-project-card {
+  position: relative;
+  display: grid;
+  min-height: 150px;
+  gap: 12px;
+  overflow: hidden;
+  padding: 18px 18px 16px;
+  border: 1px solid #dce6f1;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #fff 65%, #edf7f7);
+  box-shadow: 0 3px 12px #24324a0d;
+}
+
+.controls-project-accent {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: #16877e;
+}
+
+.controls-project-card h2 {
+  margin: 3px 0 5px;
+  color: #24324a;
+  font-size: 18px;
+}
+
+.controls-project-card p {
+  margin: 0;
+  color: #64728a;
+}
+
+.controls-project-card .project-number {
+  color: #16877e;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.controls-open-button {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 11px;
+  border: 1px solid #16877e;
+  border-radius: 8px;
+  color: #fff;
+  background: #16877e;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.controls-open-button:hover {
+  background: #116d66;
+}
+
+.controls-open-button span {
+  font-size: 20px;
+  line-height: 1;
+}
+
+@media (max-width: 600px) {
+  .controls-project-grid {
+    grid-template-columns: 1fr;
+  }
+}

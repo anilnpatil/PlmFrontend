@@ -41,6 +41,23 @@ export class AuthService {
       .pipe(tap((response) => this.setSession(response)));
   }
 
+  register(body: {
+    email: string;
+    password: string;
+    fullName: string;
+    mobileNumber: string;
+  }): Observable<AuthUser> {
+    return this.http.post<AuthUser>(`${environment.apiBaseUrl}/api/auth/register`, body);
+  }
+
+  changePassword(body: {
+    currentPassword: string;
+    newPassword: string;
+    confirmPassword: string;
+  }): Observable<void> {
+    return this.http.put<void>(`${environment.apiBaseUrl}/api/auth/password`, body);
+  }
+
   token(): string | null {
     return this.accessToken();
   }
@@ -166,6 +183,7 @@ export class AuthService {
       && typeof user.id === 'number'
       && typeof user.email === 'string'
       && typeof user.fullName === 'string'
+      && (typeof user.mobileNumber === 'string' || user.mobileNumber === null || user.mobileNumber === undefined)
       && typeof user.active === 'boolean'
       && Array.isArray(user.roles)
       && user.roles.every((role) => typeof role === 'string');
