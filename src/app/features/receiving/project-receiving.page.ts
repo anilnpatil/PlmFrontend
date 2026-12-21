@@ -12,6 +12,7 @@ import {
 
 type ReceivingDiscipline = 'MECHANICAL' | 'ELECTRICAL';
 type ReceivingFilter = 'ALL' | ReceivingDiscipline;
+type ReceivingWorkflowFilter = 'ALL' | 'PURCHASE' | 'SOURCING';
 
 interface ReceivingRow {
   key: string;
@@ -22,6 +23,7 @@ interface ReceivingRow {
 interface ReceiptDraft {
   partReceivedStatus: PartReceivedStatus;
   partReceivingDate: string | null;
+  storeInwardNumber: string | null;
 }
 
 type QueryResult =
@@ -47,12 +49,28 @@ export class ProjectReceivingPage {
   protected readonly projectId = Number(this.route.snapshot.paramMap.get('projectId'));
   protected readonly components = signal<ReceivingRow[]>([]);
   protected readonly visibleComponents = computed(() => {
-    const filter = this.disciplineFilter();
-    return this.components().filter((row) => filter === 'ALL' || row.discipline === filter);
+    const search = this.searchFilter().trim().toLowerCase();
+    const discipline = this.disciplineFilter();
+    const status = this.statusFilter();
+    const workflow = this.workflowFilter();
+    return this.components().filter((row) => {
+      const part = `${row.component.partNumber} ${row.component.partName}`.toLowerCase();
+      const rowStatus = this.receiptDrafts()[row.key]?.partReceivedStatus
+        ?? row.component.partReceivedStatus
+        ?? 'NOT_RECEIVED';
+      const rowWorkflow = row.component.modeOfPurchase === 'MANUFACTURE' ? 'SOURCING' : 'PURCHASE';
+      return part.includes(search)
+        && (discipline === 'ALL' || row.discipline === discipline)
+        && (!status || rowStatus === status)
+        && (workflow === 'ALL' || rowWorkflow === workflow);
+    });
   });
   protected readonly receiptDrafts = signal<Record<string, ReceiptDraft>>({});
   protected readonly savingKeys = signal<ReadonlySet<string>>(new Set<string>());
   protected readonly disciplineFilter = signal<ReceivingFilter>('ALL');
+  protected readonly searchFilter = signal('');
+  protected readonly statusFilter = signal<PartReceivedStatus | ''>('');
+  protected readonly workflowFilter = signal<ReceivingWorkflowFilter>('ALL');
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly actionError = signal('');
@@ -72,18 +90,48 @@ export class ProjectReceivingPage {
     this.loadComponents();
   }
 
-  protected flowLabel(component: ProcurementComponent): string {
-    return component.modeOfPurchase === 'MANUFACTURE' ? 'Manufacturing' : 'Purchase';
+  protected flowLabel(row: ReceivingRow): string {
+    const workflow = row.component.modeOfPurchase === 'MANUFACTURE' ? 'Sourcing' : 'Purchase';
+    const discipline = row.discipline === 'ELECTRICAL' ? 'Electrical' : 'Mechanical';
+    return `${discipline} ${workflow}`;
+  }
+
+  protected clearFilters(): void {
+    this.searchFilter.set('');
+    this.disciplineFilter.set('ALL');
+    this.statusFilter.set('');
+    this.workflowFilter.set('ALL');
   }
 
   protected updateReceiptStatus(row: ReceivingRow, status: PartReceivedStatus): void {
     this.receiptDrafts.update((drafts) => ({
       ...drafts,
       [row.key]: {
+        ...drafts[row.key],
         partReceivedStatus: status,
         partReceivingDate: status === 'NOT_RECEIVED' ? null : this.today(),
+        storeInwardNumber: status === 'RECEIVED'
+          ? drafts[row.key]?.storeInwardNumber ?? null
+          : null,
       },
     }));
+    this.saveReceipt(row);
+  }
+
+  protected updateStoreInwardNumber(row: ReceivingRow, value: string): void {
+    this.receiptDrafts.update((drafts) => ({
+      ...drafts,
+      [row.key]: {
+        ...drafts[row.key],
+        storeInwardNumber: value || null,
+      },
+    }));
+  }
+
+  protected saveStoreInwardNumber(row: ReceivingRow): void {
+    if (this.receiptDrafts()[row.key]?.partReceivedStatus === 'RECEIVED') {
+      this.saveReceipt(row);
+    }
   }
 
   protected isSaving(row: ReceivingRow): boolean {
@@ -101,9 +149,11 @@ export class ProjectReceivingPage {
 
     const update = row.discipline === 'ELECTRICAL'
       ? this.operationsService.updateElectricalReceipt(
-        this.projectId, row.component.designPartId, { partReceivedStatus: request.partReceivedStatus })
+        this.projectId, row.component.designPartId,
+        { partReceivedStatus: request.partReceivedStatus, storeInwardNumber: request.storeInwardNumber })
       : this.operationsService.updateProjectReceipt(
-        this.projectId, row.component.designPartId, { partReceivedStatus: request.partReceivedStatus });
+        this.projectId, row.component.designPartId,
+        { partReceivedStatus: request.partReceivedStatus, storeInwardNumber: request.storeInwardNumber });
 
     update.subscribe({
       next: (updated) => {
@@ -114,6 +164,7 @@ export class ProjectReceivingPage {
           [row.key]: {
             partReceivedStatus: updated.partReceivedStatus ?? 'NOT_RECEIVED',
             partReceivingDate: updated.partReceivingDate,
+            storeInwardNumber: updated.storeInwardNumber,
           },
         }));
         this.setSaving(row.key, false);
@@ -142,6 +193,7 @@ export class ProjectReceivingPage {
           {
             partReceivedStatus: component.partReceivedStatus ?? 'NOT_RECEIVED',
             partReceivingDate: component.partReceivingDate,
+            storeInwardNumber: component.storeInwardNumber,
           },
         ])));
         this.error.set([

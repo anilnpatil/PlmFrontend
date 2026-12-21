@@ -27,7 +27,7 @@
             <thead>
               <tr>
                 <th>Part number</th><th>Part name</th><th>Make</th><th>Quantity</th><th>Assembly</th>
-                <th>Workflow</th><th>Received status</th><th>Part received date</th><th>Action</th>
+                <th>Workflow</th><th>Received status</th><th>Store Inward Number</th><th>Part received date</th><th>Action</th>
               </tr>
             </thead>
             <tbody>
@@ -38,11 +38,12 @@
                   <td>{{ component.make || '—' }}</td>
                   <td>{{ component.quantity }}</td>
                   <td>{{ component.mainAssemblyNumber }}{{ component.subAssemblyNumber ? ' / ' + component.subAssemblyNumber : '' }}</td>
-                  <td>{{ component.modeOfPurchase === 'MANUFACTURE' ? 'Manufacturing' : 'Purchase' }}</td>
+                  <td>{{ component.modeOfPurchase === 'MANUFACTURE' ? 'Electrical Sourcing' : 'Electrical Purchase' }}</td>
                   <td>
                     <select [ngModel]="drafts()[component.designPartId]?.partReceivedStatus"
                       (ngModelChange)="updateStatus(component.designPartId, $event)"
                       [ngModelOptions]="{standalone: true}"
+                      [disabled]="isSaving(component.designPartId)"
                       [class.status-not-received]="drafts()[component.designPartId]?.partReceivedStatus === 'NOT_RECEIVED'"
                       [class.status-partially-received]="drafts()[component.designPartId]?.partReceivedStatus === 'PARTIALLY_RECEIVED'"
                       [class.status-received]="drafts()[component.designPartId]?.partReceivedStatus === 'RECEIVED'"
@@ -51,6 +52,19 @@
                         <option [ngValue]="status.value">{{ status.label }}</option>
                       }
                     </select>
+                  </td>
+                  <td>
+                    @if (drafts()[component.designPartId]?.partReceivedStatus === 'RECEIVED') {
+                      <input type="text" maxlength="100"
+                        [ngModel]="drafts()[component.designPartId]?.storeInwardNumber"
+                        (ngModelChange)="updateStoreInwardNumber(component.designPartId, $event)"
+                        (blur)="saveStoreInwardNumber(component)"
+                        [disabled]="isSaving(component.designPartId)"
+                        [attr.aria-label]="'Store inward number for ' + component.partNumber"
+                        placeholder="Enter inward number" />
+                    } @else {
+                      <span>—</span>
+                    }
                   </td>
                   <td>{{ drafts()[component.designPartId]?.partReceivingDate || '—' }}</td>
                   <td class="workflow-actions">

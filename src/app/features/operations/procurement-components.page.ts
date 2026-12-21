@@ -87,6 +87,10 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
   });
   protected readonly reviewOpen = signal(false);
   protected readonly creatingPurchaseOrders = signal(false);
+  protected readonly managePartsOpen = signal(false);
+  protected readonly savingManageParts = signal(false);
+  protected managingOrder: PurchaseOrderDocument | null = null;
+  protected manageSelectedPartIds: number[] = [];
   protected poDraft: PurchaseOrderCreateRequest = this.emptyPurchaseOrderDraft();
   protected readonly partFilter = signal('');
   protected readonly supplierFilter = signal('');
@@ -195,16 +199,16 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
   protected get heading(): string {
     switch (this.flowType) {
       case 'purchase': return 'Purchase components';
-      case 'manufacturing': return 'Manufacturing components';
+      case 'manufacturing': return 'Sourcing components';
       case 'electricalPurchase': return 'Electrical Purchase components';
-      case 'electricalManufacturing': return 'Electrical Manufacturing components';
+      case 'electricalManufacturing': return 'Electrical Sourcing components';
     }
   }
 
   protected get operationsRoute(): string {
     switch (this.flowType) {
       case 'purchase': return '/features/purchase';
-      case 'manufacturing': return '/features/manufacturing';
+      case 'manufacturing': return '/features/sourcing';
       case 'electricalPurchase':
       case 'electricalManufacturing': return '/features/electrical';
     }
@@ -212,7 +216,7 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
 
   protected get flowLabel(): string {
     return this.flowType === 'purchase' || this.flowType === 'electricalPurchase'
-      ? 'Purchase' : 'Manufacturing';
+      ? 'Purchase' : 'Sourcing';
   }
 
   protected get isElectricalFlow(): boolean {
@@ -379,6 +383,82 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     if (!this.creatingPurchaseOrders()) {
       this.reviewOpen.set(false);
     }
+  }
+
+  protected openManagePurchaseOrderParts(savedOrder: PurchaseOrderDocument): void {
+    if (savedOrder.status !== 'DRAFT') {
+      return;
+    }
+    this.managingOrder = savedOrder;
+    this.manageSelectedPartIds = [...savedOrder.componentIds];
+    this.managePartsOpen.set(true);
+    this.error.set('');
+  }
+
+  protected closeManagePurchaseOrderParts(): void {
+    if (!this.savingManageParts()) {
+      this.managePartsOpen.set(false);
+      this.managingOrder = null;
+      this.manageSelectedPartIds = [];
+    }
+  }
+
+  protected toggleManagedPurchaseOrderPart(componentId: number, selected: boolean): void {
+    this.manageSelectedPartIds = selected
+      ? [...new Set([...this.manageSelectedPartIds, componentId])]
+      : this.manageSelectedPartIds.filter((id) => id !== componentId);
+  }
+
+  protected managedPurchaseOrderParts(order: PurchaseOrderDocument): ProcurementComponent[] {
+    return this.components().filter((component) =>
+      order.componentIds.includes(component.designPartId));
+  }
+
+  protected availablePurchaseOrderParts(order: PurchaseOrderDocument): ProcurementComponent[] {
+    const includedComponents = this.managedPurchaseOrderParts(order);
+    const supplierId = includedComponents[0]?.supplierId
+      ?? this.components().find((component) =>
+        order.componentIds.includes(component.designPartId))?.supplierId
+      ?? null;
+    return this.components().filter((component) =>
+      component.supplierId === supplierId
+      && !order.componentIds.includes(component.designPartId)
+      && !this.savedPurchaseOrderFor(component)
+      && component.purchaseOrderStatus !== 'RELEASED'
+      && this.purchaseOrderRequirements(component).length === 0);
+  }
+
+  protected saveManagedPurchaseOrderParts(): void {
+    if (!this.managingOrder || this.savingManageParts()
+      || this.manageSelectedPartIds.length === 0) {
+      return;
+    }
+    const order = this.managingOrder;
+    this.savingManageParts.set(true);
+    this.error.set('');
+    this.message.set('');
+    this.operationsService.updatePurchaseOrderParts(
+      this.projectId,
+      this.purchaseOrderDiscipline,
+      this.purchaseOrderFlow,
+      order.id,
+      this.manageSelectedPartIds,
+    ).subscribe({
+      next: (updated) => {
+        this.purchaseOrderDocuments.update((documents) =>
+          documents.map((document) => document.id === updated.id ? updated : document));
+        this.savingManageParts.set(false);
+        this.managePartsOpen.set(false);
+        this.managingOrder = null;
+        this.manageSelectedPartIds = [];
+        this.message.set(`${updated.poNumber} parts updated.`);
+        this.loadComponents();
+      },
+      error: (error: unknown) => {
+        this.savingManageParts.set(false);
+        this.error.set(this.describeError(error, 'Unable to update the purchase order parts.'));
+      },
+    });
   }
 
   protected savePurchaseOrderDrafts(): void {

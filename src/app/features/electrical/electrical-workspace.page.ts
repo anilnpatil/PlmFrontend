@@ -113,7 +113,7 @@ export class ElectricalWorkspacePage {
   private bulkTargetAssemblyId: number | null = null;
   protected readonly purchaseModes: Array<{ value: ElectricalModeOfPurchase; label: string }> = [
     { value: 'PURCHASE', label: 'Purchase' },
-    { value: 'MANUFACTURE', label: 'Manufacture' },
+    { value: 'MANUFACTURE', label: 'Sourcing' },
     { value: 'STOCK', label: 'Stock' },
   ];
   protected readonly partStatuses: Array<{ value: ElectricalPartStatus; label: string }> = [

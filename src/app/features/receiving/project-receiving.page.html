@@ -1,42 +1,72 @@
 <section class="operations-page procurement-page">
-  <header class="workspace-header">
-    <div>
-      <p class="eyebrow">PROJECT WORKFLOW</p>
-      <h1>Receiving</h1>
-      <p>Review and update mechanical and electrical purchase and manufacturing receipts.</p>
-    </div>
-    <label class="receiving-filter">Discipline
-      <select [ngModel]="disciplineFilter()" (ngModelChange)="disciplineFilter.set($event)"
-        [ngModelOptions]="{standalone: true}">
-        <option value="ALL">All disciplines</option>
-        <option value="MECHANICAL">Mechanical</option>
-        <option value="ELECTRICAL">Electrical</option>
-      </select>
-    </label>
-  </header>
-
   @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
   @if (actionError()) { <p class="notice error" role="alert">{{ actionError() }}</p> }
   @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
 
+  @if (!loading() && components().length > 0) {
+    <section class="component-filters" aria-label="Filter receiving items">
+      <label>Part number or name
+        <input type="search" [ngModel]="searchFilter()"
+          (ngModelChange)="searchFilter.set($event)" [ngModelOptions]="{standalone: true}" />
+      </label>
+      <label>Discipline
+        <select [ngModel]="disciplineFilter()"
+          (ngModelChange)="disciplineFilter.set($event)" [ngModelOptions]="{standalone: true}">
+          <option value="ALL">All disciplines</option>
+          <option value="MECHANICAL">Mechanical</option>
+          <option value="ELECTRICAL">Electrical</option>
+        </select>
+      </label>
+      <label>Received status
+        <select [ngModel]="statusFilter()"
+          (ngModelChange)="statusFilter.set($event)" [ngModelOptions]="{standalone: true}">
+          <option value="">All statuses</option>
+          @for (status of receiptStatuses; track status.value) {
+            <option [ngValue]="status.value">{{ status.label }}</option>
+          }
+        </select>
+      </label>
+      <label>Workflow
+        <select [ngModel]="workflowFilter()"
+          (ngModelChange)="workflowFilter.set($event)" [ngModelOptions]="{standalone: true}">
+          <option value="ALL">All workflows</option>
+          <option value="PURCHASE">Purchase</option>
+          <option value="SOURCING">Sourcing</option>
+        </select>
+      </label>
+      <button class="secondary-button clear-filters" type="button" (click)="clearFilters()"
+        [disabled]="!searchFilter().trim() && disciplineFilter() === 'ALL'
+          && !statusFilter() && workflowFilter() === 'ALL'">
+        Clear filters
+      </button>
+      <p class="filter-count" aria-live="polite">
+        Showing {{ visibleComponents().length }} of {{ components().length }} parts
+      </p>
+    </section>
+  }
+
   @if (loading()) {
     <p class="panel empty-state" role="status">Loading receiving items…</p>
-  } @else if (visibleComponents().length === 0 && !error()) {
+  } @else if (components().length === 0 && !error()) {
     <section class="panel empty-state">
       <h2>No parts ready for receiving</h2>
       <p>Purchase and manufacturing parts appear here after their PO is released.</p>
     </section>
+  } @else if (visibleComponents().length === 0 && !error()) {
+    <section class="panel empty-state">
+      <h2>No matching receiving items</h2>
+      <p>Adjust your filters or clear them to see all parts.</p>
+      <button class="secondary-button" type="button" (click)="clearFilters()">Clear filters</button>
+    </section>
   } @else if (visibleComponents().length > 0) {
     <div class="workflow-tables-scroll">
       <section class="queue-section">
-        <h2>Parts ready for receiving</h2>
-        <p class="table-hint">Only parts with a released PO are listed. Save each receipt update.</p>
         <div class="table-scroll">
           <table class="components-table electrical-flow-simple-table" aria-label="Combined receiving">
             <thead>
               <tr>
                 <th>Discipline</th><th>Part number</th><th>Part name</th><th>Make</th><th>Quantity</th>
-                <th>Assembly</th><th>Workflow</th><th>Received status</th><th>Part received date</th><th>Action</th>
+                <th>Assembly</th><th>Workflow</th><th>Received status</th><th>Store Inward Number</th><th>Part received date</th><th>Action</th>
               </tr>
             </thead>
             <tbody>
@@ -48,11 +78,12 @@
                   <td>{{ row.component.make || '—' }}</td>
                   <td>{{ row.component.quantity }}</td>
                   <td>{{ row.component.mainAssemblyNumber }}{{ row.component.subAssemblyNumber ? ' / ' + row.component.subAssemblyNumber : '' }}</td>
-                  <td>{{ flowLabel(row.component) }}</td>
+                  <td>{{ flowLabel(row) }}</td>
                   <td>
                     <select [ngModel]="receiptDrafts()[row.key]?.partReceivedStatus"
                       (ngModelChange)="updateReceiptStatus(row, $event)"
                       [ngModelOptions]="{standalone: true}"
+                      [disabled]="isSaving(row)"
                       [class.status-not-received]="receiptDrafts()[row.key]?.partReceivedStatus === 'NOT_RECEIVED'"
                       [class.status-partially-received]="receiptDrafts()[row.key]?.partReceivedStatus === 'PARTIALLY_RECEIVED'"
                       [class.status-received]="receiptDrafts()[row.key]?.partReceivedStatus === 'RECEIVED'"
@@ -61,6 +92,19 @@
                         <option [ngValue]="status.value">{{ status.label }}</option>
                       }
                     </select>
+                  </td>
+                  <td>
+                    @if (receiptDrafts()[row.key]?.partReceivedStatus === 'RECEIVED') {
+                      <input type="text" maxlength="100"
+                        [ngModel]="receiptDrafts()[row.key]?.storeInwardNumber"
+                        (ngModelChange)="updateStoreInwardNumber(row, $event)"
+                        (blur)="saveStoreInwardNumber(row)"
+                        [disabled]="isSaving(row)"
+                        [attr.aria-label]="'Store inward number for ' + row.component.partNumber"
+                        placeholder="Enter inward number" />
+                    } @else {
+                      <span>—</span>
+                    }
                   </td>
                   <td>{{ receiptDrafts()[row.key]?.partReceivingDate || '—' }}</td>
                   <td class="workflow-actions">

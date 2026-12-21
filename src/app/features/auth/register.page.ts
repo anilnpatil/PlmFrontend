@@ -19,13 +19,22 @@ import { AuthService } from './auth.service';
         <input id="email" name="email" type="email" [(ngModel)]="email" required email maxlength="254" />
         <label for="mobileNumber">Mobile number</label>
         <input id="mobileNumber" name="mobileNumber" type="tel" [(ngModel)]="mobileNumber"
-          maxlength="25" placeholder="+91 98765 43210" />
+          maxlength="25" placeholder="" />
         <label for="password">Password</label>
         <div class="password-input">
           <input id="password" name="password" [type]="passwordVisible() ? 'text' : 'password'"
-            [(ngModel)]="password" required minlength="12" maxlength="72" autocomplete="new-password" />
-          <button type="button" (click)="togglePasswordVisibility()">
-            {{ passwordVisible() ? 'Hide' : 'View' }}
+            [(ngModel)]="password" required minlength="8" maxlength="72" autocomplete="new-password" />
+          <button type="button" class="password-toggle" (click)="togglePasswordVisibility()"
+            [attr.aria-label]="passwordVisible() ? 'Hide password' : 'View password'">
+            @if (passwordVisible()) {
+              <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                <path d="M3 3l18 18M10.58 10.59a2 2 0 002.83 2.83M9.88 5.07A10.9 10.9 0 0112 4.75c5.5 0 9.5 4.25 10.5 7.25a10.4 10.4 0 01-2.16 3.75M6.61 6.61A10.7 10.7 0 001.5 12c1 3 5 7.25 10.5 7.25a10.6 10.6 0 003.18-.48"/>
+              </svg>
+            } @else {
+              <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                <path d="M1.5 12c1-3 5-7.25 10.5-7.25S21.5 9 22.5 12c-1 3-5 7.25-10.5 7.25S2.5 15 1.5 12zM12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z"/>
+              </svg>
+            }
           </button>
         </div>
         @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
@@ -46,10 +55,14 @@ import { AuthService } from './auth.service';
     h1 { margin: 4px 0 8px; }
     label { color: #344158; font-size: 14px; font-weight: 600; }
     input { box-sizing: border-box; width: 100%; padding: 12px; border: 1px solid #cbd3e0; border-radius: 8px; font: inherit; }
-    .password-input { display: grid; grid-template-columns: 1fr auto; }
-    .password-input input { border-radius: 8px 0 0 8px; }
-    .password-input button { border: 1px solid #cbd3e0; border-left: 0; border-radius: 0 8px 8px 0;
-      background: #f7f8fb; color: #4057a5; }
+    .password-input { display: grid; grid-template-columns: 1fr 44px; border: 1px solid #cbd3e0; border-radius: 8px; background: #fff; transition: border-color 150ms ease, box-shadow 150ms ease; }
+    .password-input:focus-within { border-color: #4057a5; box-shadow: 0 0 0 3px #4057a521; }
+    .password-input input { border: 0; border-radius: 7px 0 0 7px; }
+    .password-input input:focus-visible { outline: none; }
+    .password-toggle { width: 44px; border: 0; border-radius: 0 7px 7px 0; background: #f7f8fb;
+      color: #4057a5; display: grid; place-items: center; padding: 0; }
+    .password-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor;
+      stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     button, a { font: inherit; }
     form > button { margin-top: 8px; padding: 12px; border: 0; border-radius: 8px;
       background: #4057a5; color: white; font-weight: 700; cursor: pointer; }

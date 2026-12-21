@@ -71,6 +71,7 @@ export const routes: Routes = [
           { path: '', pathMatch: 'full', component: ElectricalWorkspacePage },
           { path: 'purchase', component: ElectricalPurchaseComponentsPage },
           { path: 'manufacturing', component: ElectricalManufacturingComponentsPage },
+          { path: 'sourcing', component: ElectricalManufacturingComponentsPage },
           {
             path: 'receiving',
             redirectTo: '/projects/:projectId/receiving',
@@ -89,6 +90,7 @@ export const routes: Routes = [
       },
       { path: 'projects/:projectId/purchase', component: PurchaseComponentsPage },
       { path: 'projects/:projectId/manufacturing', component: ManufacturingComponentsPage },
+      { path: 'projects/:projectId/sourcing', component: ManufacturingComponentsPage },
       { path: 'projects/:projectId/stock', component: ProjectStockPage },
       {
         path: 'projects/:projectId/receiving',
@@ -129,6 +131,7 @@ export const routes: Routes = [
       },
       { path: 'features/purchase', component: ProjectOperationsPage, data: { workflow: 'purchase' } },
       { path: 'features/manufacturing', component: ProjectOperationsPage, data: { workflow: 'manufacturing' } },
+      { path: 'features/sourcing', component: ProjectOperationsPage, data: { workflow: 'manufacturing' } },
       { path: 'features/receiving', component: ProjectOperationsPage, data: { workflow: 'receiving' } },
       { path: 'features/quality', component: ProjectOperationsPage, data: { workflow: 'quality' } },
       { path: 'features/stock', component: ProjectOperationsPage, data: { workflow: 'stock' } },

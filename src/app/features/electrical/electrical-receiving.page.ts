@@ -49,10 +49,31 @@ export class ElectricalReceivingPage {
     this.drafts.update((drafts) => ({
       ...drafts,
       [partId]: {
+        ...drafts[partId],
         partReceivedStatus: status,
         partReceivingDate: status === 'NOT_RECEIVED' ? null : this.today(),
+        storeInwardNumber: status === 'RECEIVED'
+          ? drafts[partId]?.storeInwardNumber ?? null
+          : null,
       },
     }));
+    this.saveStatus(partId);
+  }
+
+  protected updateStoreInwardNumber(partId: number, value: string): void {
+    this.drafts.update((drafts) => ({
+      ...drafts,
+      [partId]: {
+        ...drafts[partId],
+        storeInwardNumber: value || null,
+      },
+    }));
+  }
+
+  protected saveStoreInwardNumber(component: ProcurementComponent): void {
+    if (this.drafts()[component.designPartId]?.partReceivedStatus === 'RECEIVED') {
+      this.save(component);
+    }
   }
 
   protected isSaving(partId: number): boolean {
@@ -69,6 +90,7 @@ export class ElectricalReceivingPage {
     this.message.set('');
     this.operationsService.updateElectricalReceipt(this.projectId, component.designPartId, {
       partReceivedStatus: request.partReceivedStatus,
+      storeInwardNumber: request.storeInwardNumber,
     }).subscribe({
       next: (updated) => {
         this.components.update((items) => items.map((item) =>
@@ -78,6 +100,7 @@ export class ElectricalReceivingPage {
           [updated.designPartId]: {
             partReceivedStatus: updated.partReceivedStatus ?? 'NOT_RECEIVED',
             partReceivingDate: updated.partReceivingDate,
+            storeInwardNumber: updated.storeInwardNumber,
           },
         }));
         this.setSaving(component.designPartId, false);
@@ -99,6 +122,7 @@ export class ElectricalReceivingPage {
           {
             partReceivedStatus: component.partReceivedStatus ?? 'NOT_RECEIVED',
             partReceivingDate: component.partReceivingDate,
+            storeInwardNumber: component.storeInwardNumber,
           },
         ])));
         this.loading.set(false);
@@ -108,6 +132,13 @@ export class ElectricalReceivingPage {
         this.error.set(this.describeError(error));
       },
     });
+  }
+
+  private saveStatus(partId: number): void {
+    const component = this.components().find((item) => item.designPartId === partId);
+    if (component) {
+      this.save(component);
+    }
   }
 
   private setSaving(partId: number, saving: boolean): void {

@@ -94,7 +94,7 @@ export class DesignPartsPage {
   protected readonly fileRoots = signal<DesignFileRoot[]>([]);
   protected readonly purchaseModes: Array<{ value: ModeOfPurchase; label: string }> = [
     { value: 'PURCHASE', label: 'Purchase' },
-    { value: 'MANUFACTURE', label: 'Manufacture' },
+    { value: 'MANUFACTURE', label: 'Sourcing' },
     { value: 'STOCK', label: 'Stock' },
   ];
   protected readonly partStatuses: Array<{ value: PartStatus; label: string }> = [

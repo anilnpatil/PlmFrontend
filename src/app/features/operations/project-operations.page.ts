@@ -36,7 +36,7 @@ export class ProjectOperationsPage {
     return this.flow === 'purchase'
       ? 'Purchase parts (OE components)'
       : this.flow === 'manufacturing'
-        ? 'Manufacturing parts(sourcing components)'
+        ? 'Sourcing parts'
         : this.flow === 'receiving'
           ? 'Receiving parts'
           : this.flow === 'quality'
@@ -51,7 +51,7 @@ export class ProjectOperationsPage {
       case 'purchase':
         return 'Purchase';
       case 'manufacturing':
-        return 'Manufacturing';
+        return 'Sourcing';
       case 'receiving':
         return 'Receiving';
       case 'quality':

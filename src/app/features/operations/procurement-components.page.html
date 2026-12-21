@@ -356,6 +356,11 @@
                           <button class="secondary-button" type="button"
                             [attr.aria-label]="'Edit saved order ' + savedOrder.poNumber + ' for ' + component.partNumber"
                             (click)="startPoEditing(component)">Edit PO</button>
+                          @if (savedOrder.status === 'DRAFT') {
+                            <button class="secondary-button" type="button"
+                              [attr.aria-label]="'Manage parts on saved order ' + savedOrder.poNumber"
+                              (click)="openManagePurchaseOrderParts(savedOrder)">Manage PO parts</button>
+                          }
                         }
                         <button class="secondary-button" type="button"
                           (click)="startEditing(component)">Edit</button>
@@ -381,6 +386,64 @@
         }
         <app-supplier-form [initialName]="supplierNameSeed()" [initialServiceType]="supplierType"
           [saving]="savingSupplier()" (submitted)="createSupplier($event)" (cancelled)="closeSupplierForm()" />
+      </section>
+    </div>
+  }
+
+  @if (managePartsOpen()) {
+    <div class="modal-backdrop" role="presentation" (click)="closeManagePurchaseOrderParts()">
+      <section class="modal-panel po-review-modal" role="dialog" aria-modal="true"
+        aria-labelledby="manage-po-parts-title" (click)="$event.stopPropagation()">
+        @if (managingOrder; as order) {
+          <header class="po-review-header">
+            <div>
+              <p class="eyebrow">PURCHASE ORDER</p>
+              <h2 id="manage-po-parts-title">Manage PO parts · {{ order.poNumber }}</h2>
+              <p>Remove parts or add another eligible part from the same supplier.</p>
+            </div>
+            <button class="secondary-button" type="button" (click)="closeManagePurchaseOrderParts()">Close</button>
+          </header>
+          <div class="po-review-content">
+            <section class="po-review-section">
+              <h3>Parts on this PO</h3>
+              @for (component of managedPurchaseOrderParts(order); track component.designPartId) {
+                <label class="po-part-option">
+                  <input type="checkbox"
+                    [checked]="manageSelectedPartIds.includes(component.designPartId)"
+                    (change)="toggleManagedPurchaseOrderPart(component.designPartId, $any($event.target).checked)" />
+                  <span>
+                    <strong>{{ component.partNumber }}</strong>
+                    <small>{{ component.partName }} · Qty {{ component.quantity }} · {{ component.supplierName }}</small>
+                  </span>
+                </label>
+              }
+            </section>
+            <section class="po-review-section">
+              <h3>Available parts from {{ order.supplierName }}</h3>
+              @for (component of availablePurchaseOrderParts(order); track component.designPartId) {
+                <label class="po-part-option">
+                  <input type="checkbox"
+                    [checked]="manageSelectedPartIds.includes(component.designPartId)"
+                    (change)="toggleManagedPurchaseOrderPart(component.designPartId, $any($event.target).checked)" />
+                  <span>
+                    <strong>{{ component.partNumber }}</strong>
+                    <small>{{ component.partName }} · Qty {{ component.quantity }}</small>
+                  </span>
+                </label>
+              } @empty {
+                <p class="po-draft-note">No other eligible parts from this supplier are available.</p>
+              }
+            </section>
+          </div>
+          <footer class="po-review-footer">
+            <button class="secondary-button" type="button" (click)="closeManagePurchaseOrderParts()">Cancel</button>
+            <button class="primary-button" type="button"
+              [disabled]="savingManageParts() || manageSelectedPartIds.length === 0"
+              (click)="saveManagedPurchaseOrderParts()">
+              {{ savingManageParts() ? 'Updating PO…' : 'Save PO parts' }}
+            </button>
+          </footer>
+        }
       </section>
     </div>
   }

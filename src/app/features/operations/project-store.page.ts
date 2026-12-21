@@ -54,7 +54,7 @@ abstract class ProjectProcurementFollowUpPage implements OnInit {
   }
 
   protected flowLabel(component: ProcurementComponent): string {
-    return component.modeOfPurchase === 'MANUFACTURE' ? 'Manufacturing' : 'Purchase';
+    return component.modeOfPurchase === 'MANUFACTURE' ? 'Mechanical Sourcing' : 'Mechanical Purchase';
   }
 
   protected updateReceiptStatus(partId: number, status: PartReceivedStatus): void {
@@ -62,13 +62,33 @@ abstract class ProjectProcurementFollowUpPage implements OnInit {
       return {
         ...drafts,
         [partId]: {
+          ...drafts[partId],
           partReceivedStatus: status,
           partReceivingDate: status === 'NOT_RECEIVED'
             ? null
             : this.today(),
+          storeInwardNumber: status === 'RECEIVED'
+            ? drafts[partId]?.storeInwardNumber ?? null
+            : null,
         },
       };
     });
+  }
+
+  protected updateStoreInwardNumber(partId: number, value: string): void {
+    this.receiptDrafts.update((drafts) => ({
+      ...drafts,
+      [partId]: {
+        ...drafts[partId],
+        storeInwardNumber: value || null,
+      },
+    }));
+  }
+
+  protected saveStoreInwardNumber(component: ProcurementComponent): void {
+    if (this.receiptDrafts()[component.designPartId]?.partReceivedStatus === 'RECEIVED') {
+      this.saveReceipt(component);
+    }
   }
 
   protected saveReceipt(component: ProcurementComponent): void {
@@ -80,6 +100,7 @@ abstract class ProjectProcurementFollowUpPage implements OnInit {
     this.clearNotices();
     this.operationsService.updateProjectReceipt(this.projectId, component.designPartId, {
       partReceivedStatus: request.partReceivedStatus,
+      storeInwardNumber: request.storeInwardNumber,
     }).subscribe({
       next: (updated) => {
         this.components.update((items) => items.map((item) =>
@@ -89,6 +110,7 @@ abstract class ProjectProcurementFollowUpPage implements OnInit {
           [updated.designPartId]: {
             partReceivedStatus: updated.partReceivedStatus ?? 'NOT_RECEIVED',
             partReceivingDate: updated.partReceivingDate,
+            storeInwardNumber: updated.storeInwardNumber,
           },
         }));
         this.setSaving(component.designPartId, false);
@@ -139,6 +161,7 @@ abstract class ProjectProcurementFollowUpPage implements OnInit {
           {
             partReceivedStatus: component.partReceivedStatus ?? 'NOT_RECEIVED',
             partReceivingDate: component.partReceivingDate,
+            storeInwardNumber: component.storeInwardNumber,
           },
         ])));
         this.loading.set(false);

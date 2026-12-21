@@ -6,6 +6,20 @@ import { forkJoin } from 'rxjs';
 import { AuthUser } from '../../auth/auth.models';
 import { AdminApiService, Role } from '../admin-api.service';
 
+const ROLE_ORDER = [
+  'SYSTEM_ADMIN',
+  'PROJECT_MANAGER',
+  'MECHANICAL_DESIGNER',
+  'ELECTRICAL_DESIGNER',
+  'PURCHASE',
+  'SOURCING',
+  'RECEIVING_STORE',
+  'QUALITY',
+  'MECHANICAL_ASSEMBLY',
+  'ELECTRICAL_ASSEMBLY',
+  'CONTROLS',
+];
+
 @Component({
   selector: 'app-users-page',
   imports: [FormsModule, RouterLink],
@@ -20,17 +34,28 @@ import { AdminApiService, Role } from '../admin-api.service';
         <label>Full name<input name="fullName" [(ngModel)]="fullName" required maxlength="120" /></label>
         <label>Email<input name="email" type="email" [(ngModel)]="email" required email /></label>
         <label>Mobile number<input name="mobileNumber" type="tel" [(ngModel)]="mobileNumber"
-          maxlength="25" placeholder="+91 98765 43210" /></label>
+          maxlength="25" placeholder="mobile number" /></label>
         <label>{{ editingId() === null ? 'Initial password' : 'New password (optional)' }}
           <span class="password-input">
             <input name="password" [type]="passwordVisible() ? 'text' : 'password'" [(ngModel)]="password"
-              [required]="editingId() === null" minlength="12" maxlength="72"
+              [required]="editingId() === null" minlength="8" maxlength="72"
               autocomplete="new-password" />
             <button type="button" class="password-toggle" (click)="togglePasswordVisibility()"
               [attr.aria-label]="passwordVisible() ? 'Hide password' : 'View password'">
-              {{ passwordVisible() ? 'Hide' : 'View' }}
+              @if (passwordVisible()) {
+                <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                  <path d="M3 3l18 18M10.58 10.59a2 2 0 002.83 2.83M9.88 5.07A10.9 10.9 0 0112 4.75c5.5 0 9.5 4.25 10.5 7.25a10.4 10.4 0 01-2.16 3.75M6.61 6.61A10.7 10.7 0 001.5 12c1 3 5 7.25 10.5 7.25a10.6 10.6 0 003.18-.48"/>
+                </svg>
+              } @else {
+                <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                  <path d="M1.5 12c1-3 5-7.25 10.5-7.25S21.5 9 22.5 12c-1 3-5 7.25-10.5 7.25S2.5 15 1.5 12zM12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z"/>
+                </svg>
+              }
             </button>
           </span>
+          @if (editingId() === null) {
+            <small class="password-hint">Use at least 8 characters.</small>
+          }
         </label>
         <div class="role-field">
           <span class="field-label">Roles</span>
@@ -94,10 +119,16 @@ import { AdminApiService, Role } from '../admin-api.service';
     .form { display: grid; gap: 12px; }
     label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
     input { padding: 10px; border: 1px solid #cbd3e0; border-radius: 7px; font: inherit; }
-    .password-input { display: grid; grid-template-columns: 1fr auto; }
-    .password-input input { border-radius: 7px 0 0 7px; }
-    .password-toggle { border: 1px solid #cbd3e0; border-left: 0; border-radius: 0 7px 7px 0;
-      color: #4057a5; background: #f7f8fb; padding: 0 12px; }
+    .password-input { display: grid; grid-template-columns: 1fr 44px; border: 1px solid #cbd3e0; border-radius: 7px; background: #fff; transition: border-color 150ms ease, box-shadow 150ms ease; }
+    .password-input:focus-within { border-color: #4057a5; box-shadow: 0 0 0 3px #4057a521; }
+    .password-input input { border: 0; border-radius: 7px 0 0 7px; }
+    .password-input input:focus-visible { outline: none; }
+    .password-toggle { border: 0; border-radius: 0 7px 7px 0;
+      width: 44px; height: 100%; color: #4057a5; background: #f7f8fb; padding: 0 10px;
+      display: inline-grid; place-items: center; }
+    .password-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor;
+      stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .password-hint { color: #64728a; font-size: 12px; font-weight: 400; }
     .role-field { display: grid; gap: 8px; }
     .field-label { font-size: 14px; font-weight: 600; }
     .role-picker { position: relative; width: fit-content; min-width: 190px; }
@@ -142,7 +173,10 @@ export class UsersPage {
     forkJoin({ users: this.api.listUsers(), roles: this.api.listRoles() }).subscribe({
       next: ({ users, roles }) => {
         this.users.set(users);
-        this.roles.set(roles);
+        this.roles.set(roles
+          .filter((role) => ROLE_ORDER.includes(role.code.toUpperCase()))
+          .sort((left, right) =>
+            ROLE_ORDER.indexOf(left.code.toUpperCase()) - ROLE_ORDER.indexOf(right.code.toUpperCase())));
       },
       error: () => this.error.set('Unable to load administration data.'),
     });

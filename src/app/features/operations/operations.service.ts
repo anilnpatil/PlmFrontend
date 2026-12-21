@@ -62,6 +62,7 @@ export interface ProcurementComponent {
   leadTimeDays: number | null;
   partReceivingDate: string | null;
   partReceivedStatus: PartReceivedStatus | null;
+  storeInwardNumber: string | null;
   qualityStatus: QualityStatus | null;
 }
 
@@ -142,11 +143,13 @@ interface ElectricalProcurementComponent {
   leadTimeDays: number | null;
   partReceivingDate: string | null;
   partReceivedStatus: PartReceivedStatus | null;
+  storeInwardNumber: string | null;
   qualityStatus: QualityStatus | null;
 }
 
 export interface ElectricalReceiptUpdateRequest {
   partReceivedStatus: PartReceivedStatus;
+  storeInwardNumber?: string | null;
 }
 
 export interface ElectricalQualityUpdateRequest {
@@ -155,6 +158,7 @@ export interface ElectricalQualityUpdateRequest {
 
 export interface PartReceiptUpdateRequest {
   partReceivedStatus: PartReceivedStatus;
+  storeInwardNumber?: string | null;
 }
 
 export interface QualityUpdateRequest {
@@ -309,6 +313,20 @@ export class OperationsService {
     return this.http.post<PurchaseOrderDocument>(
       `${this.projectUrl(projectId)}/purchase-orders/${documentId}/refresh`,
       null,
+      { params: { discipline, workflowType } },
+    );
+  }
+
+  updatePurchaseOrderParts(
+    projectId: number,
+    discipline: PurchaseOrderDiscipline,
+    workflowType: PurchaseOrderFlow,
+    documentId: number,
+    componentIds: number[],
+  ): Observable<PurchaseOrderDocument> {
+    return this.http.put<PurchaseOrderDocument>(
+      `${this.projectUrl(projectId)}/purchase-orders/${documentId}/parts`,
+      { componentIds },
       { params: { discipline, workflowType } },
     );
   }

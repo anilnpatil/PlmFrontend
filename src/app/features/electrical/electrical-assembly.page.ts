@@ -118,7 +118,7 @@ export class ElectricalAssemblyPage {
 
   protected sourceLabel(component: ElectricalAssemblyComponent): string {
     switch (component.modeOfPurchase) {
-      case 'MANUFACTURE': return 'Electrical manufacturing';
+      case 'MANUFACTURE': return 'Electrical Sourcing';
       case 'STOCK': return 'Electrical stock';
       case 'PURCHASE': return 'Electrical purchase';
     }

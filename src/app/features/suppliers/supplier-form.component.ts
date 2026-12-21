@@ -19,7 +19,7 @@ export class SupplierFormComponent implements OnInit {
 
   protected readonly serviceTypeOptions: Array<{ value: SupplierServiceType; label: string }> = [
     { value: 'PURCHASE', label: 'Purchase supply' },
-    { value: 'MANUFACTURING', label: 'Manufacturing service' },
+    { value: 'MANUFACTURING', label: 'Sourcing service' },
   ];
 
   protected readonly form = new FormGroup({

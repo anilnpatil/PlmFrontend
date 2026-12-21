@@ -180,6 +180,10 @@ input:focus-visible {
 .po-review-table th:nth-child(n + 5), .po-review-table td:nth-child(n + 5), .po-review-table tfoot tr > :last-child { text-align: right; white-space: nowrap; }
 .po-review-table tfoot th:first-child { text-align: left; }
 .po-draft-note { margin: 0; padding: 10px 12px; border-radius: 7px; color: #475569; background: #f3f6fa; font-size: 12px; line-height: 1.5; }
+.po-part-option { display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border: 1px solid #e1e6ee; border-radius: 8px; background: #fff; cursor: pointer; }
+.po-part-option input { width: 16px; height: 16px; margin: 2px 0 0; accent-color: #4057a5; }
+.po-part-option span { display: grid; gap: 3px; }
+.po-part-option small { color: #64728a; font-size: 12px; }
 .po-review-footer { align-items: center; justify-content: flex-end; border-top: 1px solid #e1e6ee; border-bottom: 0; }
 @media (max-width: 800px) {
   .po-selection-toolbar { flex-wrap: wrap; }

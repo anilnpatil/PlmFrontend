@@ -11,15 +11,16 @@ import { Project, ProjectsService } from '../projects.service';
 const TEAM_AREA_ORDER = [
   'DESIGN',
   'PURCHASE',
-  'MANUFACTURING',
+  'SOURCING',
   'STOCK',
+  'RECEIVING_STORE',
   'ELECTRICAL_DESIGN',
   'ELECTRICAL_PURCHASE',
   'ELECTRICAL_MANUFACTURING',
   'ELECTRICAL_STOCK',
   'ELECTRICAL_ASSEMBLY',
   'CONTROLS',
-  'ASSEMBLY',
+  'MECHANICAL_ASSEMBLY',
 ];
 
 @Component({

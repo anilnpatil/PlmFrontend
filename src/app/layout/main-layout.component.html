@@ -126,8 +126,8 @@
                 [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Design</a>
               <a [routerLink]="['/projects', projectId, 'purchase']" routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Purchase</a>
-              <a [routerLink]="['/projects', projectId, 'manufacturing']" routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Manufacturing</a>
+              <a [routerLink]="['/projects', projectId, 'sourcing']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Sourcing</a>
               <a [routerLink]="['/projects', projectId, 'receiving']" routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Receiving</a>
               <a [routerLink]="['/projects', projectId, 'quality']" routerLinkActive="active"
@@ -154,8 +154,8 @@
                 [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Design</a>
               <a [routerLink]="['/projects', projectId, 'electrical', 'purchase']" routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Purchase</a>
-              <a [routerLink]="['/projects', projectId, 'electrical', 'manufacturing']" routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Manufacturing</a>
+              <a [routerLink]="['/projects', projectId, 'electrical', 'sourcing']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Sourcing</a>
               @if (auth.hasPermission('RECEIVING_READ')) {
                 <a [routerLink]="['/projects', projectId, 'receiving']" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Receiving</a>
@@ -177,8 +177,8 @@
                 [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Back to Mechanical</a>
               <a [routerLink]="['/projects', projectId, 'purchase']" routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Purchase</a>
-              <a [routerLink]="['/projects', projectId, 'manufacturing']" routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Manufacturing</a>
+              <a [routerLink]="['/projects', projectId, 'sourcing']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Sourcing</a>
               @if (auth.hasPermission('RECEIVING_READ')) {
                 <a [routerLink]="['/projects', projectId, 'receiving']" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Receiving</a>

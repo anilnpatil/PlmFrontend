@@ -7,7 +7,7 @@
       aria-controls="supplier-suggestions"
       [attr.aria-expanded]="open()"
       [value]="inputValue()"
-      [placeholder]="'Search ' + (supplierType() === 'PURCHASE' ? 'purchase' : 'manufacturing') + ' suppliers'"
+      [placeholder]="'Search ' + (supplierType() === 'PURCHASE' ? 'purchase' : 'sourcing') + ' suppliers'"
       (input)="onInput($event)"
       (focus)="onFocus()"
       (blur)="onBlur()" />

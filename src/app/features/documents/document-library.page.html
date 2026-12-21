@@ -64,7 +64,7 @@
       }
       @if (selectedFlow()) {
         <span aria-hidden="true">/</span>
-        <strong>{{ selectedFlow() === 'MANUFACTURING' ? 'Manufacturing' : 'Purchase' }}</strong>
+        <strong>{{ selectedFlow() === 'MANUFACTURING' ? 'Sourcing' : 'Purchase' }}</strong>
       }
     </nav>
 
@@ -73,13 +73,13 @@
         <button class="discipline-folder-card mechanical-folder" type="button"
           (click)="openFolder('MECHANICAL')">
           <span class="folder-icon" aria-hidden="true">▰</span>
-          <span><strong>Mechanical</strong><small>Mechanical purchase and manufacturing orders</small></span>
+          <span><strong>Mechanical</strong><small>Mechanical purchase and sourcing orders</small></span>
           <span class="card-arrow" aria-hidden="true">›</span>
         </button>
         <button class="discipline-folder-card electrical-folder" type="button"
           (click)="openFolder('ELECTRICAL')">
           <span class="folder-icon" aria-hidden="true">▰</span>
-          <span><strong>Electrical</strong><small>Electrical purchase and manufacturing orders</small></span>
+          <span><strong>Electrical</strong><small>Electrical purchase and sourcing orders</small></span>
           <span class="card-arrow" aria-hidden="true">›</span>
         </button>
       </section>
@@ -99,7 +99,7 @@
           <button class="discipline-folder-card manufacturing-folder" type="button"
             (click)="openWorkflow('MANUFACTURING')">
             <span class="folder-icon" aria-hidden="true">▰</span>
-            <span><strong>Manufacturing</strong><small>Manufactured components</small></span>
+            <span><strong>Sourcing</strong><small>Sourcing components</small></span>
             <span class="card-arrow" aria-hidden="true">›</span>
           </button>
         </div>

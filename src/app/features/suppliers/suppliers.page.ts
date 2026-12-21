@@ -129,7 +129,7 @@ export class SuppliersPage {
   }
 
   protected serviceTypeLabel(serviceType: SupplierServiceType): string {
-    return serviceType === 'PURCHASE' ? 'Purchase' : 'Manufacturing';
+    return serviceType === 'PURCHASE' ? 'Purchase' : 'Sourcing';
   }
 
   private loadSuppliers(): void {

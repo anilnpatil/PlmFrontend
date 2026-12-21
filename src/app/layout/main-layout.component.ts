@@ -5,7 +5,7 @@ import { filter } from 'rxjs';
 import { AuthService } from '../features/auth/auth.service';
 import { ProjectsService } from '../features/projects/projects.service';
 
-type ProjectDataFlow = 'purchase' | 'manufacturing' | 'receiving' | 'stock' | 'quality'
+type ProjectDataFlow = 'purchase' | 'manufacturing' | 'sourcing' | 'receiving' | 'stock' | 'quality'
   | 'assembly' | 'design-part' | 'electrical' | 'io-list';
 
 interface ProjectDataRoute {
@@ -27,7 +27,7 @@ function isDesignPartsHeaderActions(component: unknown): component is DesignPart
 }
 
 function projectDataRoute(url: string): ProjectDataRoute | null {
-  const match = /^\/projects\/(\d+)\/(purchase|manufacturing|receiving|stock|quality|assembly|design-part|io-list|electrical(?:\/(?:purchase|manufacturing|receiving|quality|stock|assembly))?)$/
+  const match = /^\/projects\/(\d+)\/(purchase|manufacturing|sourcing|receiving|stock|quality|assembly|design-part|io-list|electrical(?:\/(?:purchase|manufacturing|sourcing|receiving|quality|stock|assembly))?)$/
     .exec(url.split('?')[0]);
   if (!match) {
     return null;
@@ -39,7 +39,7 @@ function projectDataRoute(url: string): ProjectDataRoute | null {
   }
   const flow: ProjectDataFlow = routeFlow.startsWith('electrical/')
     ? 'electrical'
-    : routeFlow === 'purchase' || routeFlow === 'manufacturing' || routeFlow === 'receiving'
+    : routeFlow === 'purchase' || routeFlow === 'manufacturing' || routeFlow === 'sourcing' || routeFlow === 'receiving'
       || routeFlow === 'stock' || routeFlow === 'quality'
       || routeFlow === 'assembly' || routeFlow === 'design-part' || routeFlow === 'electrical'
       ? routeFlow
@@ -93,7 +93,7 @@ export class MainLayoutComponent implements AfterViewInit, OnDestroy {
     'Electrical Design Folder',
     'Electrical',
     'Electrical Purchase',
-    'Electrical Manufacturing',
+    'Electrical Sourcing',
     'Electrical Receiving',
     'Electrical Quality',
     'Electrical Stock',
@@ -101,7 +101,7 @@ export class MainLayoutComponent implements AfterViewInit, OnDestroy {
     'IO List',
     'Controls',
     'Purchase',
-    'Manufacturing',
+    'Sourcing',
     'Suppliers',
     'Receiving',
     'Store',
@@ -182,7 +182,7 @@ export class MainLayoutComponent implements AfterViewInit, OnDestroy {
         { label: 'Mechanical', icon: 'M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16v4ZM13.5 7.5l3 3', route: '/designs' },
         { label: 'Electrical', icon: 'M13 2 4 14h7l-1 8 10-13h-7l1-7Z', route: '/features/electrical' },
         { label: 'Purchase', icon: 'M3 4h2l2.2 11h10.9l2-8H6M9 19h.01M17 19h.01', route: '/features/purchase', permission: 'PURCHASE_COMPONENTS_READ' },
-        { label: 'Manufacturing', icon: 'M3 21h18M5 21V7l4 2V5l4 2V3l6 3v15M9 21v-4h3v4', route: '/features/manufacturing', permission: 'MANUFACTURING_COMPONENTS_READ' },
+        { label: 'Sourcing', icon: 'M3 21h18M5 21V7l4 2V5l4 2V3l6 3v15M9 21v-4h3v4', route: '/features/sourcing', permission: 'MANUFACTURING_COMPONENTS_READ' },
         { label: 'Receiving', icon: 'M3 12h18M12 3v18m-6-6 6 6 6-6', route: '/features/receiving', permission: 'RECEIVING_READ' },
         { label: 'Quality', icon: 'M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', route: '/features/quality' },
         { label: 'Stock', icon: 'M3 7l9-4 9 4-9 4-9-4ZM3 12l9 4 9-4M3 17l9 4 9-4', route: '/features/stock' },
@@ -225,11 +225,11 @@ export class MainLayoutComponent implements AfterViewInit, OnDestroy {
 
   protected isWorkflowWorkspace(): boolean {
     const path = this.router.url.split('?')[0];
-    return /^\/projects\/\d+\/(purchase|manufacturing|receiving|stock|quality)$/.test(path)
+    return /^\/projects\/\d+\/(purchase|manufacturing|sourcing|receiving|stock|quality)$/.test(path)
       || /^\/projects\/\d+\/assembly$/.test(path)
       || /^\/projects\/\d+\/io-list$/.test(path)
-      || /^\/projects\/\d+\/electrical\/(purchase|manufacturing|receiving|quality|stock|assembly)$/.test(path)
-      || /^\/features\/(purchase|manufacturing|stock|assembly)$/.test(path);
+      || /^\/projects\/\d+\/electrical\/(purchase|manufacturing|sourcing|receiving|quality|stock|assembly)$/.test(path)
+      || /^\/features\/(purchase|manufacturing|sourcing|stock|assembly)$/.test(path);
   }
 
   protected isProjectDataWorkspace(): boolean {
@@ -270,7 +270,7 @@ export class MainLayoutComponent implements AfterViewInit, OnDestroy {
       : flow === 'receiving' ? 'Receiving'
         : flow === 'quality' ? 'Mechanical Quality'
       : flow === 'assembly' ? 'Mechanical Assembly'
-        : flow === 'manufacturing' ? 'Mechanical Manufacturing'
+        : flow === 'manufacturing' ? 'Mechanical Sourcing'
           : flow === 'purchase' ? 'Mechanical Purchase' : 'Components';
   }
 
@@ -330,7 +330,9 @@ export class MainLayoutComponent implements AfterViewInit, OnDestroy {
       } else if (url.includes('/electrical/purchase')) {
         this.activeTitle.set('Electrical Purchase');
       } else if (url.includes('/electrical/manufacturing')) {
-        this.activeTitle.set('Electrical Manufacturing');
+        this.activeTitle.set('Electrical Sourcing');
+      } else if (url.includes('/electrical/sourcing')) {
+        this.activeTitle.set('Electrical Sourcing');
       } else if (url.includes('/electrical/receiving')) {
         this.activeTitle.set('Electrical Receiving');
       } else if (url.includes('/electrical/quality')) {
@@ -344,7 +346,9 @@ export class MainLayoutComponent implements AfterViewInit, OnDestroy {
       } else if (url.includes('/purchase')) {
         this.activeTitle.set('Purchase');
       } else if (url.includes('/manufacturing')) {
-        this.activeTitle.set('Manufacturing');
+        this.activeTitle.set('Sourcing');
+      } else if (url.includes('/sourcing')) {
+        this.activeTitle.set('Sourcing');
       } else if (url.includes('/receiving') || url.includes('/store')) {
         this.activeTitle.set('Receiving');
       } else if (url.includes('/quality')) {
