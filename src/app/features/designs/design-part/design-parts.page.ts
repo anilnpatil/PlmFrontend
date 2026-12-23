@@ -805,36 +805,11 @@ export class DesignPartsPage {
     if (!parsedName) {
       return `The file "${entry.name}" must use the format main-subassembly-partnumber_part name.extension.`;
     }
-    let mainAssemblyId = context.mainAssemblyId;
-    let subAssemblyId = context.subAssemblyId;
-
-    if (parsedName.mainAssemblyNumber !== null && parsedName.subAssemblyNumber !== null) {
-      const { mainAssemblyNumber, subAssemblyNumber } = parsedName;
-      const mainAssembly = this.mainAssemblies().find(
-        (assembly) => assembly.assemblyNumber.toLowerCase() === mainAssemblyNumber.toLowerCase(),
-      );
-      if (!mainAssembly) {
-        return `No main assembly numbered "${mainAssemblyNumber}" exists for "${entry.name}". Create it before importing this file.`;
-      }
-      const normalizedSubAssemblyNumber = subAssemblyNumber.toLowerCase();
-      const subAssembly = mainAssembly.subAssemblies.find((assembly) => {
-        const number = assembly.assemblyNumber.toLowerCase();
-        return number === normalizedSubAssemblyNumber
-          || number === `${mainAssembly.assemblyNumber.toLowerCase()}-${normalizedSubAssemblyNumber}`
-          || number.endsWith(`-${normalizedSubAssemblyNumber}`);
-      });
-      if (!subAssembly) {
-        return `No subassembly numbered "${subAssemblyNumber}" exists under main assembly "${mainAssemblyNumber}". Create it before importing "${entry.name}".`;
-      }
-      mainAssemblyId = mainAssembly.id;
-      subAssemblyId = subAssembly.id;
-    }
-
     return {
       ...this.emptyPartDraft(),
       fileName: entry.name,
-      mainAssemblyId,
-      subAssemblyId,
+      mainAssemblyId: context.mainAssemblyId,
+      subAssemblyId: context.subAssemblyId,
       partNumber: parsedName.partNumber,
       partName: parsedName.partName,
       filePath: entry.fullPath,

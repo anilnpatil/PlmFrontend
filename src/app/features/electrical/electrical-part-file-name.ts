@@ -2,6 +2,7 @@ export interface ParsedElectricalPartFileName {
   fileName: string;
   partNumber: string;
   partName: string;
+  projectNumber: string | null;
   mainAssemblyNumber: string | null;
   subAssemblyNumber: string | null;
 }
@@ -28,7 +29,8 @@ export function parseElectricalPartFileName(filePath: string): ParsedElectricalP
     fileName,
     partNumber,
     partName,
-    mainAssemblyNumber: assemblyNumbers?.[1] ?? null,
+    projectNumber: assemblyNumbers?.[1] ?? null,
+    mainAssemblyNumber: assemblyNumbers?.[2] ?? null,
     subAssemblyNumber: assemblyNumbers?.[2] ?? null,
   };
 }
@@ -38,27 +40,5 @@ export function electricalPartAssemblyMismatch(
   selectedMainAssemblyNumber: string,
   selectedSubAssemblyNumber: string | null,
 ): string | null {
-  const file = parseElectricalPartFileName(filePath);
-  if (!file.mainAssemblyNumber || !file.subAssemblyNumber) {
-    return null;
-  }
-  if (file.mainAssemblyNumber.toLowerCase() !== selectedMainAssemblyNumber.toLowerCase()) {
-    return `File "${file.fileName}" is for main assembly "${file.mainAssemblyNumber}", `
-      + `but the selected main assembly is "${selectedMainAssemblyNumber}". Select the matching main assembly before adding it.`;
-  }
-  if (selectedSubAssemblyNumber === null) {
-    return null;
-  }
-
-  const fileSubAssemblyNumber = file.subAssemblyNumber.toLowerCase();
-  const selectedNumber = selectedSubAssemblyNumber.toLowerCase();
-  const subAssemblyMatches = selectedNumber === fileSubAssemblyNumber
-    || selectedNumber === `${selectedMainAssemblyNumber.toLowerCase()}-${fileSubAssemblyNumber}`
-    || selectedNumber.endsWith(`-${fileSubAssemblyNumber}`);
-  if (!subAssemblyMatches) {
-    return `File "${file.fileName}" is for subassembly "${file.subAssemblyNumber}" `
-      + `under main assembly "${file.mainAssemblyNumber}", but the selected subassembly is `
-      + `"${selectedSubAssemblyNumber}". Select the matching subassembly before adding it.`;
-  }
   return null;
 }

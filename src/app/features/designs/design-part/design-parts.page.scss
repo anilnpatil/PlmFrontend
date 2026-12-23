@@ -208,6 +208,12 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .register-table td:nth-child(4) { min-width: 110px; }
 .register-table .file-path { min-width: 210px; overflow-wrap: anywhere; text-align: left; }
 .empty-register-cell { padding: 22px !important; color: #64728a; text-align: left !important; }
+.register-table tbody tr.empty-assembly-row > .empty-register-cell {
+  min-height: 52px;
+  text-align: left !important;
+  vertical-align: middle;
+  white-space: normal;
+}
 .muted-value { color: #64728a; }
 .part-status {
   display: inline-flex;

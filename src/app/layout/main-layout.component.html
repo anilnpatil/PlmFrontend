@@ -98,12 +98,20 @@
               <span aria-hidden="true">/</span>
               <span>{{ projectHeaderName() }}</span>
               <span aria-hidden="true">/</span>
+              @if (projectHeaderNumber()) {
+                <span>{{ projectHeaderNumber() }}</span>
+                <span aria-hidden="true">/</span>
+              }
               <span class="project-data-breadcrumb-current">Mechanical parts</span>
             } @else {
               <a [routerLink]="projectHeaderWorkflowLink()">{{ projectHeaderWorkflowLabel() }}</a>
               <span aria-hidden="true">/</span>
               <a routerLink="/projects">{{ projectHeaderName() }}</a>
               <span aria-hidden="true">/</span>
+              @if (projectHeaderNumber()) {
+                <span>{{ projectHeaderNumber() }}</span>
+                <span aria-hidden="true">/</span>
+              }
               <span class="project-data-breadcrumb-current">{{ projectHeaderSection() }}</span>
             }
           </nav>

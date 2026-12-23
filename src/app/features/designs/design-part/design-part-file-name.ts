@@ -1,6 +1,7 @@
 export interface ParsedDesignPartFileName {
   partNumber: string;
   partName: string;
+  projectNumber: string | null;
   mainAssemblyNumber: string | null;
   subAssemblyNumber: string | null;
 }
@@ -20,7 +21,8 @@ export function parseDesignPartFileName(fileName: string): ParsedDesignPartFileN
     return {
       partNumber,
       partName,
-      mainAssemblyNumber: assemblyNumbers[1],
+      projectNumber: assemblyNumbers[1],
+      mainAssemblyNumber: assemblyNumbers[2],
       subAssemblyNumber: assemblyNumbers[2],
     };
   }
@@ -32,6 +34,7 @@ export function parseDesignPartFileName(fileName: string): ParsedDesignPartFileN
   return {
     partNumber: legacyName[1],
     partName: legacyName[2]?.trim() ?? '',
+    projectNumber: null,
     mainAssemblyNumber: null,
     subAssemblyNumber: null,
   };

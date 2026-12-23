@@ -9,7 +9,8 @@ describe('parseElectricalPartFileName', () => {
       fileName: '604-1010-01-A_basecode.pdf',
       partNumber: '604-1010-01-A',
       partName: 'basecode',
-      mainAssemblyNumber: '604',
+      projectNumber: '604',
+      mainAssemblyNumber: '1010',
       subAssemblyNumber: '1010',
     });
   });
@@ -27,21 +28,10 @@ describe('parseElectricalPartFileName', () => {
 describe('electricalPartAssemblyMismatch', () => {
   const filePath = 'C:\\nextone\\604-1010-01-A_basecode.pdf';
 
-  it('checks the main assembly but ignores the subassembly for direct-main imports', () => {
+  it('does not restrict imports based on assembly numbers in the file name', () => {
     expect(electricalPartAssemblyMismatch(filePath, '604', null)).toBeNull();
-    expect(electricalPartAssemblyMismatch(filePath, '605', null)).toContain(
-      'selected main assembly is "605"',
-    );
-  });
-
-  it('checks both assembly numbers for subassembly imports', () => {
     expect(electricalPartAssemblyMismatch(filePath, '604', '1010')).toBeNull();
     expect(electricalPartAssemblyMismatch(filePath, '604', '604-1010')).toBeNull();
-    expect(electricalPartAssemblyMismatch(filePath, '604', '1020')).toContain(
-      'selected subassembly is "1020"',
-    );
-    expect(electricalPartAssemblyMismatch(filePath, '605', '1010')).toContain(
-      'selected main assembly is "605"',
-    );
+    expect(electricalPartAssemblyMismatch(filePath, '605', '1020')).toBeNull();
   });
 });

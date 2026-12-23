@@ -77,6 +77,7 @@ export class MainLayoutComponent implements AfterViewInit, OnDestroy {
   protected readonly projectHeaderId = signal<number | null>(null);
   protected readonly projectHeaderFlow = signal<ProjectDataFlow | null>(null);
   protected readonly projectHeaderName = signal('');
+  protected readonly projectHeaderNumber = signal('');
   private readonly designPartsHeaderActions = signal<DesignPartsHeaderActions | null>(null);
   private projectHeaderRequestId = 0;
   private noticeObserver: MutationObserver | null = null;
@@ -378,6 +379,7 @@ export class MainLayoutComponent implements AfterViewInit, OnDestroy {
       this.projectHeaderId.set(null);
       this.projectHeaderFlow.set(null);
       this.projectHeaderName.set('');
+      this.projectHeaderNumber.set('');
       return;
     }
 
@@ -390,10 +392,12 @@ export class MainLayoutComponent implements AfterViewInit, OnDestroy {
     this.projectHeaderId.set(route.projectId);
     const requestId = ++this.projectHeaderRequestId;
     this.projectHeaderName.set(`Project ${route.projectId}`);
+    this.projectHeaderNumber.set('');
     this.projectsService.getProject(route.projectId).subscribe({
       next: (project) => {
         if (requestId === this.projectHeaderRequestId) {
           this.projectHeaderName.set(project.projectName);
+          this.projectHeaderNumber.set(project.projectNumber);
         }
       },
       error: () => {

@@ -312,7 +312,9 @@
       <table class="register-table" aria-label="Electrical register">
           <thead>
             <tr class="register-title-row">
-              <th colspan="14">{{ project()?.projectName ?? 'Project' }} Project Electrical list</th>
+              <th colspan="14">
+                {{ project()?.projectNumber ? project()?.projectNumber + ': ' : '' }}{{ project()?.projectName ?? 'Project' }} Project Electrical list
+              </th>
             </tr>
             <tr>
               <th scope="col">Main assembly</th>

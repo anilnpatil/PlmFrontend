@@ -326,7 +326,9 @@
         <table class="register-table">
         <thead>
           <tr class="register-title-row">
-            <th colspan="14">{{ project()?.projectName }} Project Mechanical Design list</th>
+            <th colspan="14">
+              {{ project()?.projectNumber ? project()?.projectNumber + ': ' : '' }}{{ project()?.projectName }} Project Mechanical Design list
+            </th>
           </tr>
           <tr>
             <th scope="col">Main Assemblies</th>
@@ -400,40 +402,36 @@
                       }
                     </th>
                   }
-                  @if (row.subAssemblyFirst) {
+                  @if (row.subAssemblyFirst && row.subAssembly) {
                     <td class="subassembly-cell" [attr.rowspan]="row.subAssemblyRowSpan"
                       [class.editable-assembly]="row.subAssembly && permissions().canUpdateAssemblies"
                       [attr.title]="row.subAssembly && permissions().canUpdateAssemblies
                         ? 'Double-click to edit subassembly' : null"
                       (dblclick)="row.subAssembly && editSubAssembly(row.subAssembly, $event)">
-                      @if (row.subAssembly) {
-                        <strong>{{ row.subAssembly.assemblyNumber }} {{ row.subAssembly.name }}</strong>
-                        @if (permissions().canCreatePart || permissions().canUpdateAssemblies) {
-                          <details class="assembly-actions">
-                            <summary [attr.aria-label]="'Subassembly options for ' + row.subAssembly.assemblyNumber"
-                              title="Subassembly options"><span aria-hidden="true">⋮</span></summary>
-                            <div class="assembly-actions-menu">
-                              @if (permissions().canCreatePart) {
-                                <button type="button"
-                                  (click)="startPart(mainAssembly.id, row.subAssembly.id); closeAssemblyMenu($event)">
-                                  Add part
-                                </button>
-                                <button type="button"
-                                  (click)="selectPathToAddPart(mainAssembly.id, row.subAssembly.id); closeAssemblyMenu($event)">
-                                  Browse server files
-                                </button>
-                              }
-                              @if (permissions().canUpdateAssemblies) {
-                                <button type="button"
-                                  (click)="editSubAssembly(row.subAssembly); closeAssemblyMenu($event)">Edit</button>
-                                <button class="delete-menu-action" type="button"
-                                  (click)="requestDeleteSubAssembly(row.subAssembly); closeAssemblyMenu($event)">Delete</button>
-                              }
-                            </div>
-                          </details>
-                        }
-                      } @else {
-                        <span class="muted-value">—</span>
+                      <strong>{{ row.subAssembly.assemblyNumber }} {{ row.subAssembly.name }}</strong>
+                      @if (permissions().canCreatePart || permissions().canUpdateAssemblies) {
+                        <details class="assembly-actions">
+                          <summary [attr.aria-label]="'Subassembly options for ' + row.subAssembly.assemblyNumber"
+                            title="Subassembly options"><span aria-hidden="true">⋮</span></summary>
+                          <div class="assembly-actions-menu">
+                            @if (permissions().canCreatePart) {
+                              <button type="button"
+                                (click)="startPart(mainAssembly.id, row.subAssembly.id); closeAssemblyMenu($event)">
+                                Add part
+                              </button>
+                              <button type="button"
+                                (click)="selectPathToAddPart(mainAssembly.id, row.subAssembly.id); closeAssemblyMenu($event)">
+                                Browse server files
+                              </button>
+                            }
+                            @if (permissions().canUpdateAssemblies) {
+                              <button type="button"
+                                (click)="editSubAssembly(row.subAssembly); closeAssemblyMenu($event)">Edit</button>
+                              <button class="delete-menu-action" type="button"
+                                (click)="requestDeleteSubAssembly(row.subAssembly); closeAssemblyMenu($event)">Delete</button>
+                            }
+                          </div>
+                        </details>
                       }
                     </td>
                   }
@@ -558,7 +556,7 @@
                       }
                     </td>
                   } @else {
-                    <td colspan="12" class="empty-register-cell">
+                    <td [attr.colspan]="row.subAssembly ? 12 : 13" class="empty-register-cell">
                       @if (permissions().canReadParts) {
                         No parts have been added to this assembly yet.
                       } @else {
