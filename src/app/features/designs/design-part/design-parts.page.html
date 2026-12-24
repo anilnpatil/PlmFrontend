@@ -402,7 +402,9 @@
                       }
                     </th>
                   }
-                  @if (row.subAssemblyFirst && row.subAssembly) {
+                  @if (!row.subAssembly) {
+                    <td class="subassembly-cell">—</td>
+                  } @else if (row.subAssemblyFirst) {
                     <td class="subassembly-cell" [attr.rowspan]="row.subAssemblyRowSpan"
                       [class.editable-assembly]="row.subAssembly && permissions().canUpdateAssemblies"
                       [attr.title]="row.subAssembly && permissions().canUpdateAssemblies
