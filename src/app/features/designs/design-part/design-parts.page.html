@@ -212,6 +212,8 @@
         aria-labelledby="bulk-part-form-title">
         <h2 id="bulk-part-form-title">Review {{ bulkPartDrafts().length === 1 ? 'part' : 'selected parts' }}</h2>
         <p class="field-help">Each selected file is shown as a row. Review or edit its assembly, part details, purchase mode, and status before saving.</p>
+        @if (error()) { <p class="notice error bulk-part-review-notice" role="alert">{{ error() }}</p> }
+        @if (message()) { <p class="notice success bulk-part-review-notice" role="status">{{ message() }}</p> }
         <form #bulkPartForm="ngForm" (ngSubmit)="saveBulkParts(bulkPartForm)">
           <div class="register-scroll bulk-part-scroll">
             <table class="register-table bulk-part-table">

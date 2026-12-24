@@ -2010,6 +2010,16 @@ input:focus-visible {
 .electrical-workspace .bulk-part-review-footer .form-actions {
   margin-top: 8px;
 }
+.design-parts-page .bulk-part-review-notice {
+  position: relative;
+  z-index: 120;
+  flex: 0 0 auto;
+  max-height: 96px;
+  margin: 8px 0;
+  overflow: auto;
+  box-shadow: 0 4px 12px rgb(15 23 42 / 12%);
+  word-break: break-word;
+}
 
 @media (max-width: 700px) {
   .electrical-workspace .file-browser-backdrop {
