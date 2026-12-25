@@ -2,7 +2,7 @@
   @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
   @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
 
-  @if (selectedPartId() !== null) {
+  @if (selectedRow() !== null) {
     <section class="panel editor" aria-labelledby="stock-form-title">
       <h2 id="stock-form-title">Update project stock</h2>
       <form #stockForm="ngForm" (ngSubmit)="saveStock()">
@@ -30,47 +30,78 @@
     </section>
   }
 
+  @if (!loading() && components().length > 0) {
+    <section class="component-filters" aria-label="Filter project stock">
+      <label>Part number or name
+        <input type="search" [ngModel]="searchFilter()"
+          (ngModelChange)="searchFilter.set($event)" [ngModelOptions]="{standalone: true}" />
+      </label>
+      <label>Discipline
+        <select [ngModel]="disciplineFilter()"
+          (ngModelChange)="disciplineFilter.set($event)" [ngModelOptions]="{standalone: true}">
+          <option value="ALL">All disciplines</option>
+          <option value="MECHANICAL">Mechanical</option>
+          <option value="ELECTRICAL">Electrical</option>
+        </select>
+      </label>
+      <button class="secondary-button clear-filters" type="button" (click)="clearFilters()"
+        [disabled]="!searchFilter().trim() && disciplineFilter() === 'ALL'">
+        Clear filters
+      </button>
+      <p class="filter-count" aria-live="polite">
+        Showing {{ visibleComponents().length }} of {{ components().length }} parts
+      </p>
+    </section>
+  }
+
   @if (loading()) {
     <p class="panel empty-state" role="status">Loading project stock…</p>
-  } @else if (components().length === 0) {
+  } @else if (components().length === 0 && !error()) {
     <section class="panel empty-state">
-      <h2>No stock components available</h2>
-      <p>Set a part's mode to Stock and status to Ready to purchase in Design to list it here.</p>
+      <h2>No project stock components available</h2>
+      <p>Set a Mechanical or Electrical part's mode to Stock and status to Available in Stock to list it here.</p>
     </section>
-  } @else {
+  } @else if (visibleComponents().length === 0 && !error()) {
+    <section class="panel empty-state">
+      <h2>No matching stock items</h2>
+      <p>Adjust your filters or clear them to see stock from both disciplines.</p>
+      <button class="secondary-button" type="button" (click)="clearFilters()">Clear filters</button>
+    </section>
+  } @else if (visibleComponents().length > 0) {
     <div class="table-scroll">
-      <table class="components-table file-column-table">
+      <table class="components-table file-column-table" aria-label="Combined project stock">
         <thead>
           <tr>
-            <th>Part number</th><th>Part name</th><th>Design file</th><th>Quantity</th><th>Assembly</th>
-            <th>Total weight</th><th>Availability</th><th>Action</th>
+            <th>Discipline</th><th>Part number</th><th>Part name</th><th>Part file</th><th>Quantity</th>
+            <th>Assembly</th><th>Total weight</th><th>Availability</th><th>Action</th>
           </tr>
         </thead>
         <tbody>
-          @for (component of components(); track component.designPartId) {
+          @for (row of visibleComponents(); track row.key) {
             <tr>
-              <td>{{ component.partNumber }}</td>
-              <td>{{ component.partName }}</td>
+              <td>{{ row.discipline === 'MECHANICAL' ? 'Mechanical' : 'Electrical' }}</td>
+              <td>{{ row.component.partNumber }}</td>
+              <td>{{ row.component.partName }}</td>
               <td class="design-file-cell">
-                @if (component.filePath) {
-                  <span class="design-file-path" [title]="component.filePath">{{ component.filePath }}</span>
+                @if (row.component.filePath) {
+                  <span class="design-file-path" [title]="row.component.filePath">{{ row.component.filePath }}</span>
                   <div class="file-actions">
                     <button class="secondary-button" type="button"
-                      [attr.aria-label]="'Open design file for ' + component.partNumber"
-                      (click)="openComponentFile(component)">Open</button>
+                      [attr.aria-label]="'Open part file for ' + row.component.partNumber"
+                      (click)="openComponentFile(row)">Open</button>
                     <button class="secondary-button" type="button"
-                      [attr.aria-label]="'Download design file for ' + component.partNumber"
-                      (click)="downloadComponentFile(component)">Download</button>
+                      [attr.aria-label]="'Download part file for ' + row.component.partNumber"
+                      (click)="downloadComponentFile(row)">Download</button>
                   </div>
                 } @else {
                   <span class="no-design-file">No file attached</span>
                 }
               </td>
-              <td>{{ component.quantity }}</td>
-              <td>{{ component.mainAssemblyNumber }}{{ component.subAssemblyNumber ? ' / ' + component.subAssemblyNumber : '' }}</td>
-              <td>{{ component.totalWeightKg === null ? 'Not recorded' : component.totalWeightKg + ' kg' }}</td>
-              <td>{{ component.availabilityStatus === 'AVAILABLE' ? 'Available' : 'Unavailable' }}</td>
-              <td><button class="secondary-button" type="button" (click)="startEditing(component)">Update</button></td>
+              <td>{{ row.component.quantity }}</td>
+              <td>{{ row.component.mainAssemblyNumber }}{{ row.component.subAssemblyNumber ? ' / ' + row.component.subAssemblyNumber : '' }}</td>
+              <td>{{ row.component.totalWeightKg === null ? 'Not recorded' : row.component.totalWeightKg + ' kg' }}</td>
+              <td>{{ row.component.availabilityStatus === 'AVAILABLE' ? 'Available' : 'Unavailable' }}</td>
+              <td><button class="secondary-button" type="button" (click)="startEditing(row)">Update</button></td>
             </tr>
           }
         </tbody>

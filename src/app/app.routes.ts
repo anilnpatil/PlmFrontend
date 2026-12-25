@@ -13,7 +13,6 @@ import { DesignFileRootsPage } from './features/designs/file-roots/design-file-r
 import { ModuleDashboardPage } from './features/modules/module-dashboard.page';
 import { ElectricalDashboardPage } from './features/electrical/electrical-dashboard.page';
 import { ElectricalAssemblyPage } from './features/electrical/electrical-assembly.page';
-import { ElectricalStockPage } from './features/electrical/electrical-stock.page';
 import { ElectricalWorkspacePage } from './features/electrical/electrical-workspace.page';
 import {
   ElectricalManufacturingComponentsPage,
@@ -81,10 +80,8 @@ export const routes: Routes = [
             path: 'quality',
             loadComponent: () => import('./features/electrical/electrical-quality.page')
               .then((module) => module.ElectricalQualityPage),
-            canActivate: [authGuard],
-            data: { permission: 'ELECTRICAL_QUALITY_READ' },
           },
-          { path: 'stock', component: ElectricalStockPage },
+          { path: 'stock', component: ProjectStockPage },
           { path: 'assembly', component: ElectricalAssemblyPage },
         ],
       },

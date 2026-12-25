@@ -158,7 +158,7 @@ export class OverviewDashboardPage {
       ),
       mechanicalManufacturing: this.loadStage(
         'mechanical-manufacturing',
-        'Mechanical Sourcing',
+        'Sourcing',
         this.operationsService.manufacturingComponents(projectId),
         (part: ProcurementComponent) => part.partReceivedStatus === 'RECEIVED',
       ),

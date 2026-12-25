@@ -164,14 +164,10 @@
                 [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Purchase</a>
               <a [routerLink]="['/projects', projectId, 'electrical', 'sourcing']" routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Sourcing</a>
-              @if (auth.hasPermission('RECEIVING_READ')) {
-                <a [routerLink]="['/projects', projectId, 'receiving']" routerLinkActive="active"
-                  [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Receiving</a>
-              }
-              @if (auth.hasPermission('ELECTRICAL_QUALITY_READ')) {
-                <a [routerLink]="['/projects', projectId, 'electrical', 'quality']" routerLinkActive="active"
-                  [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Quality</a>
-              }
+              <a [routerLink]="['/projects', projectId, 'receiving']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Receiving</a>
+              <a [routerLink]="['/projects', projectId, 'electrical', 'quality']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Quality</a>
               <a [routerLink]="['/projects', projectId, 'electrical', 'stock']" routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Stock</a>
               <a [routerLink]="['/projects', projectId, 'electrical', 'assembly']" routerLinkActive="active"
@@ -187,10 +183,8 @@
                 [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Purchase</a>
               <a [routerLink]="['/projects', projectId, 'sourcing']" routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Sourcing</a>
-              @if (auth.hasPermission('RECEIVING_READ')) {
-                <a [routerLink]="['/projects', projectId, 'receiving']" routerLinkActive="active"
-                  [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Receiving</a>
-              }
+              <a [routerLink]="['/projects', projectId, 'receiving']" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Receiving</a>
               @if (auth.hasPermission('PROJECT_QUALITY_READ')) {
                 <a [routerLink]="['/projects', projectId, 'quality']" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Quality</a>

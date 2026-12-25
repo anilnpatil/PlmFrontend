@@ -256,6 +256,9 @@ export class MainLayoutComponent implements AfterViewInit, OnDestroy {
     if (this.projectHeaderFlow() === 'electrical') {
       return 'Electrical';
     }
+    if (this.projectHeaderFlow() === 'manufacturing' || this.projectHeaderFlow() === 'sourcing') {
+      return 'Mechanical';
+    }
     return this.projectHeaderFlow() === 'assembly' ? 'Assembly projects' : this.activeTitle();
   }
 
@@ -265,13 +268,15 @@ export class MainLayoutComponent implements AfterViewInit, OnDestroy {
       return 'Mechanical parts';
     }
     if (flow === 'electrical') {
-      return this.activeTitle() === 'Electrical' ? 'Electrical Parts' : this.activeTitle();
+      return this.activeTitle() === 'Electrical' ? 'Electrical Parts'
+        : this.activeTitle() === 'Electrical Stock' ? 'Project Stock'
+          : this.activeTitle() === 'Electrical Sourcing' ? 'Sourcing' : this.activeTitle();
     }
-    return flow === 'stock' ? 'Mechanical Stock'
+    return flow === 'stock' ? 'Project Stock'
       : flow === 'receiving' ? 'Receiving'
         : flow === 'quality' ? 'Mechanical Quality'
       : flow === 'assembly' ? 'Mechanical Assembly'
-        : flow === 'manufacturing' ? 'Mechanical Sourcing'
+        : flow === 'manufacturing' || flow === 'sourcing' ? 'Sourcing'
           : flow === 'purchase' ? 'Mechanical Purchase' : 'Components';
   }
 

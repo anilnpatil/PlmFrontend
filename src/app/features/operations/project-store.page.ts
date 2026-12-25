@@ -54,7 +54,7 @@ abstract class ProjectProcurementFollowUpPage implements OnInit {
   }
 
   protected flowLabel(component: ProcurementComponent): string {
-    return component.modeOfPurchase === 'MANUFACTURE' ? 'Mechanical Sourcing' : 'Mechanical Purchase';
+    return component.modeOfPurchase === 'MANUFACTURE' ? 'Sourcing' : 'Mechanical Purchase';
   }
 
   protected updateReceiptStatus(partId: number, status: PartReceivedStatus): void {

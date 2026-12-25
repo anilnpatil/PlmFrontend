@@ -1,16 +1,25 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
 import { DesignsService } from '../designs/designs.service';
-import { Project, ProjectsService } from '../projects/projects.service';
+import { ElectricalService } from '../electrical/electrical.service';
 import {
   AvailabilityStatus,
   OperationsService,
   ProjectStockComponent,
 } from './operations.service';
+
+type StockDiscipline = 'MECHANICAL' | 'ELECTRICAL';
+type StockDisciplineFilter = 'ALL' | StockDiscipline;
+
+interface StockRow {
+  key: string;
+  discipline: StockDiscipline;
+  component: ProjectStockComponent;
+}
 
 @Component({
   selector: 'app-project-stock-page',
@@ -21,12 +30,21 @@ import {
 export class ProjectStockPage {
   private readonly operationsService = inject(OperationsService);
   private readonly designsService = inject(DesignsService);
-  private readonly projectsService = inject(ProjectsService);
+  private readonly electricalService = inject(ElectricalService);
   private readonly route = inject(ActivatedRoute);
   protected readonly projectId = Number(this.route.snapshot.paramMap.get('projectId'));
-  protected readonly project = signal<Project | null>(null);
-  protected readonly components = signal<ProjectStockComponent[]>([]);
-  protected readonly selectedPartId = signal<number | null>(null);
+  protected readonly components = signal<StockRow[]>([]);
+  protected readonly visibleComponents = computed(() => {
+    const search = this.searchFilter().trim().toLowerCase();
+    const discipline = this.disciplineFilter();
+    return this.components().filter((row) => {
+      const part = `${row.component.partNumber} ${row.component.partName}`.toLowerCase();
+      return part.includes(search) && (discipline === 'ALL' || row.discipline === discipline);
+    });
+  });
+  protected readonly selectedRow = signal<StockRow | null>(null);
+  protected readonly disciplineFilter = signal<StockDisciplineFilter>('ALL');
+  protected readonly searchFilter = signal('');
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly error = signal('');
@@ -47,28 +65,36 @@ export class ProjectStockPage {
     this.loadComponents();
   }
 
-  protected startEditing(component: ProjectStockComponent): void {
-    this.selectedPartId.set(component.designPartId);
-    this.totalWeightKg = component.totalWeightKg;
-    this.availabilityStatus = component.availabilityStatus;
+  protected startEditing(row: StockRow): void {
+    this.selectedRow.set(row);
+    this.totalWeightKg = row.component.totalWeightKg;
+    this.availabilityStatus = row.component.availabilityStatus;
     this.error.set('');
     this.message.set('');
   }
 
   protected cancelEditing(): void {
-    this.selectedPartId.set(null);
+    this.selectedRow.set(null);
   }
 
-  protected openComponentFile(component: ProjectStockComponent): void {
+  protected clearFilters(): void {
+    this.searchFilter.set('');
+    this.disciplineFilter.set('ALL');
+  }
+
+  protected openComponentFile(row: StockRow): void {
     const popup = window.open('about:blank', '_blank');
     if (!popup) {
-      this.error.set('Allow pop-ups to open this design file in a new tab.');
+      this.error.set('Allow pop-ups to open this part file in a new tab.');
       return;
     }
     popup.opener = null;
     this.error.set('');
     this.message.set('');
-    this.designsService.partFile(this.projectId, component.designPartId, false).subscribe({
+    const file = row.discipline === 'ELECTRICAL'
+      ? this.electricalService.partFile(this.projectId, row.component.designPartId, false)
+      : this.designsService.partFile(this.projectId, row.component.designPartId, false);
+    file.subscribe({
       next: (file) => {
         const url = URL.createObjectURL(file);
         popup.location.href = url;
@@ -76,32 +102,35 @@ export class ProjectStockPage {
       },
       error: (error: unknown) => {
         popup.close();
-        this.showFileError(error);
+        this.showFileError(error, row.discipline);
       },
     });
   }
 
-  protected downloadComponentFile(component: ProjectStockComponent): void {
+  protected downloadComponentFile(row: StockRow): void {
     this.error.set('');
     this.message.set('');
-    this.designsService.partFile(this.projectId, component.designPartId, true).subscribe({
+    const file = row.discipline === 'ELECTRICAL'
+      ? this.electricalService.partFile(this.projectId, row.component.designPartId, true)
+      : this.designsService.partFile(this.projectId, row.component.designPartId, true);
+    file.subscribe({
       next: (file) => {
         const url = URL.createObjectURL(file);
         const anchor = document.createElement('a');
         anchor.href = url;
-        anchor.download = component.filePath?.split(/[\\/]/).pop() || component.partNumber;
+        anchor.download = row.component.filePath?.split(/[\\/]/).pop() || row.component.partNumber;
         document.body.appendChild(anchor);
         anchor.click();
         anchor.remove();
         window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
       },
-      error: (error: unknown) => this.showFileError(error),
+      error: (error: unknown) => this.showFileError(error, row.discipline),
     });
   }
 
   protected saveStock(): void {
-    const designPartId = this.selectedPartId();
-    if (designPartId === null || this.saving()) {
+    const row = this.selectedRow();
+    if (row === null || this.saving()) {
       return;
     }
     if (this.totalWeightKg === null || !Number.isFinite(this.totalWeightKg) || this.totalWeightKg < 0) {
@@ -111,15 +140,21 @@ export class ProjectStockPage {
     this.saving.set(true);
     this.error.set('');
     this.message.set('');
-    this.operationsService.updateProjectStock(this.projectId, designPartId, {
-      totalWeightKg: this.totalWeightKg,
-      availabilityStatus: this.availabilityStatus,
-    }).subscribe({
+    const update = row.discipline === 'ELECTRICAL'
+      ? this.operationsService.updateElectricalStock(this.projectId, row.component.designPartId, {
+        totalWeightKg: this.totalWeightKg,
+        availabilityStatus: this.availabilityStatus,
+      })
+      : this.operationsService.updateProjectStock(this.projectId, row.component.designPartId, {
+        totalWeightKg: this.totalWeightKg,
+        availabilityStatus: this.availabilityStatus,
+      });
+    update.subscribe({
       next: (updated) => {
-        this.components.update((components) => components.map((component) =>
-          component.designPartId === updated.designPartId ? updated : component));
+        this.components.update((components) => components.map((item) =>
+          item.key === row.key ? { ...item, component: updated } : item));
         this.saving.set(false);
-        this.selectedPartId.set(null);
+        this.selectedRow.set(null);
         this.message.set(`Project stock saved for ${updated.partNumber}.`);
       },
       error: (error: unknown) => {
@@ -133,12 +168,14 @@ export class ProjectStockPage {
     this.loading.set(true);
     this.error.set('');
     forkJoin({
-      project: this.projectsService.getProject(this.projectId),
-      components: this.operationsService.projectStockComponents(this.projectId),
+      mechanical: this.operationsService.projectStockComponents(this.projectId),
+      electrical: this.operationsService.electricalStockComponents(this.projectId),
     }).subscribe({
-      next: (result) => {
-        this.project.set(result.project);
-        this.components.set(result.components);
+      next: ({ mechanical, electrical }) => {
+        this.components.set([
+          ...mechanical.map((component) => this.toStockRow('MECHANICAL', component)),
+          ...electrical.map((component) => this.toStockRow('ELECTRICAL', component)),
+        ]);
         this.loading.set(false);
       },
       error: (error: unknown) => {
@@ -148,9 +185,17 @@ export class ProjectStockPage {
     });
   }
 
+  private toStockRow(discipline: StockDiscipline, component: ProjectStockComponent): StockRow {
+    return {
+      key: `${discipline}:${component.designPartId}`,
+      discipline,
+      component,
+    };
+  }
+
   private describeError(error: unknown, fallback: string): string {
     if (error instanceof HttpErrorResponse && error.status === 403) {
-      return 'You do not have permission to access project stock.';
+      return 'You do not have permission to access Project Stock.';
     }
     if (error instanceof HttpErrorResponse && error.status === 404) {
       return 'The selected project or component could not be found.';
@@ -161,11 +206,11 @@ export class ProjectStockPage {
     return fallback;
   }
 
-  private showFileError(error: unknown): void {
-    const fallback =
-      'Unable to access the server file. Check that the file exists and the application server can read it.';
+  private showFileError(error: unknown, discipline: StockDiscipline): void {
+    const fallback = `Unable to access the ${discipline.toLowerCase()} part file. `
+      + 'Check that the file exists and the application server can read it.';
     if (error instanceof HttpErrorResponse && error.status === 403) {
-      this.error.set('You need Stock read access to open or download this design file.');
+      this.error.set('You need Project Stock read access to open or download this part file.');
       return;
     }
     if (error instanceof HttpErrorResponse && error.error instanceof Blob) {

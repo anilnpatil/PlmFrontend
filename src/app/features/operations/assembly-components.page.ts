@@ -146,7 +146,7 @@ export class AssemblyComponentsPage {
   protected sourceLabel(component: AssemblyComponent): string {
     switch (component.modeOfPurchase) {
       case 'MANUFACTURE':
-        return 'Mechanical Sourcing';
+        return 'Sourcing';
       case 'STOCK':
         return 'Project stock';
       case 'PURCHASE':
