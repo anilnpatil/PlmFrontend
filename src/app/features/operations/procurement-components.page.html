@@ -2,6 +2,49 @@
   @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
   @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
 
+  @if (!loading() && supportsDesignPartEditRequests && designPartEditRequests().length > 0) {
+    <section class="panel" aria-labelledby="design-edit-requests-title">
+      <h2 id="design-edit-requests-title">Design part edit requests</h2>
+      <p>These designers are requesting changes to parts currently in the {{ flowLabel.toLowerCase() }} workflow.</p>
+      @for (request of designPartEditRequests(); track request.id) {
+        <article class="panel">
+          <h3>{{ request.partNumber }} · {{ request.partName }}</h3>
+          <p>
+            {{ request.mainAssemblyNumber }} {{ request.mainAssemblyName }}
+            @if (request.subAssemblyNumber) {
+              · {{ request.subAssemblyNumber }} {{ request.subAssemblyName }}
+            }
+          </p>
+          <p><strong>Requested by:</strong> {{ request.requestedBy }}</p>
+          <p><strong>Reason:</strong> {{ request.reason }}</p>
+          @if (canReviewDesignPartEditRequests()) {
+            <label>Review comment
+              <textarea [ngModel]="editRequestReviewComments()[request.id] ?? ''"
+                (ngModelChange)="setEditRequestReviewComment(request.id, $event)"
+                [ngModelOptions]="{standalone: true}" maxlength="1000" rows="2"></textarea>
+            </label>
+            <div class="form-actions">
+              <button class="primary-button" type="button"
+                [disabled]="reviewingEditRequests().has(request.id)"
+                (click)="reviewDesignPartEditRequest(request, 'APPROVE')">
+                {{ reviewingEditRequests().has(request.id) ? 'Saving…' : 'Approve' }}
+              </button>
+              <button class="secondary-button" type="button"
+                [disabled]="reviewingEditRequests().has(request.id)"
+                (click)="reviewDesignPartEditRequest(request, 'REJECT')">Reject</button>
+            </div>
+          } @else {
+            <p role="status">
+              A user with {{ flowLabel }} update access
+              ({{ isPurchaseFlow ? 'PURCHASE_COMPONENTS_UPDATE' : 'MANUFACTURING_COMPONENTS_UPDATE' }})
+              must approve or reject this request. Ask a project administrator to assign that access.
+            </p>
+          }
+        </article>
+      }
+    </section>
+  }
+
   @if (!loading() && components().length > 0) {
     <section class="component-filters" aria-label="Filter components">
       <label>Part name or number

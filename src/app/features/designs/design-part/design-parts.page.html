@@ -1,6 +1,27 @@
 <section class="design-parts-page">
   @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
   @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
+  @if (requestingEditPart(); as part) {
+    <section class="panel edit-request-form" aria-labelledby="edit-request-title">
+      <h2 id="edit-request-title">Request edit approval</h2>
+      <p>Requesting an edit for <strong>{{ part.partNumber }} · {{ part.partName }}</strong>.
+        Mode of Purchase will remain {{ purchaseModeLabel(part.modeOfPurchase) }}.</p>
+      <form #editRequestForm="ngForm" (ngSubmit)="submitPartEditRequest(editRequestForm)">
+        <label>Reason for edit
+          <textarea name="editRequestReason" [ngModel]="editRequestReason()"
+            (ngModelChange)="editRequestReason.set($event)" required maxlength="1000" rows="3"></textarea>
+        </label>
+        <div class="form-actions">
+          <button class="primary-button" type="submit"
+            [disabled]="editRequestForm.invalid || submittingEditRequest()">
+            {{ submittingEditRequest() ? 'Submitting…' : 'Submit request' }}
+          </button>
+          <button class="secondary-button" type="button" [disabled]="submittingEditRequest()"
+            (click)="cancelEditRequest()">Cancel</button>
+        </div>
+      </form>
+    </section>
+  }
   @if (pendingDelete(); as deletion) {
     <div class="file-browser-backdrop delete-confirmation-backdrop">
       <section class="delete-confirmation panel" role="alertdialog" aria-modal="true"
@@ -358,13 +379,15 @@
                   [class.direct-part-row]="row.subAssembly === null && row.part !== null"
                   [class.empty-assembly-row]="row.part === null"
                   [class.editable-part-row]="row.part !== null && canEditPart(row.part)"
-                  [class.locked-ready-part-row]="row.part?.partStatus === 'READY_TO_PURCHASE'
-                    && !isSystemAdmin()"
+                  [class.locked-ready-part-row]="row.part !== null
+                    && row.part.partStatus === 'READY_TO_PURCHASE'
+                    && !canEditPart(row.part)"
                   [class.editing-row]="row.part && editingPart()?.id === row.part.id"
                   [attr.title]="row.part && canEditPart(row.part) && editingPart()?.id !== row.part.id
                     ? 'Double-click to edit part details'
-                    : row.part?.partStatus === 'READY_TO_PURCHASE' && !isSystemAdmin()
-                      ? 'Only an administrator can edit parts marked Ready to purchase'
+                    : row.part !== null && row.part.partStatus === 'READY_TO_PURCHASE'
+                      && !canEditPart(row.part)
+                      ? 'Request Purchase or Sourcing approval to edit this part'
                       : null"
                   (dblclick)="row.part && editPart(row.part, $event)">
                   @if (row.mainAssemblyFirst) {
@@ -484,7 +507,8 @@
                       @if (editingPart()?.id === row.part.id) {
                         <select name="editModeOfPurchase" [ngModel]="partDraft.modeOfPurchase"
                           (ngModelChange)="onDraftModeChange($event)"
-                          aria-label="Mode of purchase" required>
+                          aria-label="Mode of purchase" required
+                          [disabled]="hasApprovedEditRequest(editingPart())">
                           @for (mode of purchaseModes; track mode.value) {
                             <option [ngValue]="mode.value">{{ mode.label }}</option>
                           }
@@ -553,10 +577,26 @@
                         <button class="secondary-button" type="button" [disabled]="saving()"
                           (click)="cancelEditor()">Cancel</button>
                       } @else if (canEditPart(row.part)) {
+                        @if (hasApprovedEditRequest(row.part)) {
+                          <span class="edit-request-status">Approved — edit once</span>
+                        }
                         <button class="secondary-button" type="button"
                           (click)="editPart(row.part!)">Edit</button>
-                        <button class="danger-button" type="button"
-                          (click)="requestDeletePart(row.part!)">Delete</button>
+                        @if (!hasApprovedEditRequest(row.part)) {
+                          <button class="danger-button" type="button"
+                            (click)="requestDeletePart(row.part!)">Delete</button>
+                        }
+                      } @else {
+                        @if (canRequestEdit(row.part)) {
+                          <button class="secondary-button" type="button"
+                            (click)="requestEdit(row.part!)">Request edit</button>
+                        }
+                        @if (editRequestForPart(row.part.id); as editRequest) {
+                          <span class="edit-request-status">{{ editRequestStatusLabel(editRequest) }}</span>
+                          @if (editRequest.reviewComment) {
+                            <small class="edit-request-comment">{{ editRequest.reviewComment }}</small>
+                          }
+                        }
                       }
                     </td>
                   } @else {

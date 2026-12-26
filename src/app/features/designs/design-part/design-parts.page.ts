@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { catchError, concatMap, forkJoin, from, map, of, toArray } from 'rxjs';
@@ -11,6 +11,7 @@ import {
   AssemblyRequest,
   DesignMainAssembly,
   DesignPart,
+  DesignPartEditRequest,
   DesignPartRequest,
   DesignFileBrowserEntry,
   DesignFileBrowserResponse,
@@ -92,6 +93,20 @@ export class DesignPartsPage {
     canUpdateParts: false,
   });
   protected readonly fileRoots = signal<DesignFileRoot[]>([]);
+  protected readonly partEditRequests = signal<DesignPartEditRequest[]>([]);
+  protected readonly editRequestsLoading = signal(false);
+  protected readonly requestingEditPart = signal<DesignPart | null>(null);
+  protected readonly editRequestReason = signal('');
+  protected readonly submittingEditRequest = signal(false);
+  protected readonly latestEditRequestByPart = computed(() => {
+    const requestsByPart = new Map<number, DesignPartEditRequest>();
+    for (const request of this.partEditRequests()) {
+      if (!requestsByPart.has(request.designPartId)) {
+        requestsByPart.set(request.designPartId, request);
+      }
+    }
+    return requestsByPart;
+  });
   protected readonly purchaseModes: Array<{ value: ModeOfPurchase; label: string }> = [
     { value: 'PURCHASE', label: 'Purchase' },
     { value: 'MANUFACTURE', label: 'Sourcing' },
@@ -153,6 +168,14 @@ export class DesignPartsPage {
     if (!Number.isSafeInteger(this.projectId) || this.projectId < 1) {
       this.error.set('The project ID in this URL is invalid.');
       this.loading.set(false);
+      return;
+    }
+    this.loadWorkspace();
+  }
+
+  @HostListener('window:focus')
+  protected refreshWhenWindowFocused(): void {
+    if (this.loading() || this.saving() || this.editor() || this.editingPart()) {
       return;
     }
     this.loadWorkspace();
@@ -443,7 +466,78 @@ export class DesignPartsPage {
 
   protected canEditPart(part: DesignPart): boolean {
     return this.permissions().canUpdateParts
-      && (part.partStatus !== 'READY_TO_PURCHASE' || this.isSystemAdmin());
+      && (part.partStatus !== 'READY_TO_PURCHASE'
+        || this.isSystemAdmin()
+        || this.hasApprovedEditRequest(part));
+  }
+
+  protected canRequestEdit(part: DesignPart): boolean {
+    const request = this.editRequestForPart(part.id);
+    return !this.editRequestsLoading()
+      && this.permissions().canUpdateParts
+      && part.partStatus === 'READY_TO_PURCHASE'
+      && !this.isSystemAdmin()
+      && request?.status !== 'PENDING'
+      && request?.status !== 'APPROVED';
+  }
+
+  protected editRequestForPart(partId: number): DesignPartEditRequest | undefined {
+    return this.latestEditRequestByPart().get(partId);
+  }
+
+  protected hasApprovedEditRequest(part: DesignPart | null): boolean {
+    return part !== null
+      && part.partStatus === 'READY_TO_PURCHASE'
+      && this.editRequestForPart(part.id)?.status === 'APPROVED';
+  }
+
+  protected editRequestStatusLabel(request: DesignPartEditRequest): string {
+    const flow = request.modeOfPurchase === 'PURCHASE' ? 'Purchase' : 'Sourcing';
+    switch (request.status) {
+      case 'PENDING': return `Awaiting ${flow} approval`;
+      case 'APPROVED': return 'Approved — edit once';
+      case 'REJECTED': return `Rejected by ${flow}`;
+      case 'CONSUMED': return 'Approval used';
+      case 'EXPIRED': return 'Approval expired; request again';
+    }
+  }
+
+  protected requestEdit(part: DesignPart): void {
+    if (!this.canRequestEdit(part)) {
+      return;
+    }
+    this.requestingEditPart.set(part);
+    this.editRequestReason.set('');
+    this.clearNotices();
+  }
+
+  protected cancelEditRequest(): void {
+    this.requestingEditPart.set(null);
+    this.editRequestReason.set('');
+  }
+
+  protected submitPartEditRequest(form: NgForm): void {
+    const part = this.requestingEditPart();
+    const reason = this.editRequestReason().trim();
+    if (!part || !this.canRequestEdit(part) || !reason || this.submittingEditRequest()) {
+      form.control.markAllAsTouched();
+      return;
+    }
+    this.error.set('');
+    this.message.set('');
+    this.submittingEditRequest.set(true);
+    this.designsService.requestPartEdit(this.projectId, part.id, reason).subscribe({
+      next: (request) => {
+        this.partEditRequests.update((requests) => [request, ...requests]);
+        this.submittingEditRequest.set(false);
+        this.cancelEditRequest();
+        this.message.set(`Edit request submitted for ${part.partNumber}.`);
+      },
+      error: (error: unknown) => {
+        this.submittingEditRequest.set(false);
+        this.error.set(this.describeError(error, `Unable to request an edit for ${part.partNumber}.`));
+      },
+    });
   }
 
   protected editPart(part: DesignPart, event?: MouseEvent): void {
@@ -723,9 +817,13 @@ export class DesignPartsPage {
       return;
     }
     const request = this.partRequest(this.partDraft, part.mainAssemblyId, part.subAssemblyId);
+    const usedApproval = this.hasApprovedEditRequest(part);
     this.designsService.updatePart(this.projectId, part.id, request).subscribe({
       next: (updatedPart) => {
         this.replacePart(updatedPart);
+        if (usedApproval) {
+          this.markEditRequestConsumed(part.id);
+        }
         this.saving.set(false);
         this.editingPart.set(null);
         this.message.set(`Part ${updatedPart.partNumber} updated.`);
@@ -747,7 +845,7 @@ export class DesignPartsPage {
               }
               this.permissions.set(workspace.permissions);
               if (!workspace.permissions.canUpdateParts
-                || (latest.partStatus === 'READY_TO_PURCHASE' && !this.isSystemAdmin())) {
+                || !this.canEditPart(latest)) {
                 this.saving.set(false);
                 this.error.set('You do not have permission to update this part.');
                 return;
@@ -845,7 +943,7 @@ export class DesignPartsPage {
 
   protected updatePartStatus(part: DesignPart, value: string): void {
     if (!this.permissions().canUpdateParts
-      || (part.partStatus === 'READY_TO_PURCHASE' && !this.isSystemAdmin())
+      || !this.canEditPart(part)
       || this.updatingPartStatuses().has(part.id)) {
       return;
     }
@@ -857,9 +955,13 @@ export class DesignPartsPage {
     this.error.set('');
     this.message.set('');
     this.updatingPartStatuses.update((ids) => new Set(ids).add(part.id));
+    const usedApproval = this.hasApprovedEditRequest(part);
     this.designsService.updatePartStatus(this.projectId, part.id, nextStatus, part.version).subscribe({
       next: (updatedPart) => {
         this.replacePart(updatedPart);
+        if (usedApproval) {
+          this.markEditRequestConsumed(part.id);
+        }
         this.updatingPartStatuses.update((ids) => {
           const next = new Set(ids);
           next.delete(part.id);
@@ -966,6 +1068,17 @@ export class DesignPartsPage {
         this.permissions.set(workspace.permissions);
         this.loading.set(false);
         if (workspace.permissions.canReadParts) {
+          this.editRequestsLoading.set(true);
+          this.designsService.myPartEditRequests(this.projectId).subscribe({
+            next: (requests) => {
+              this.partEditRequests.set(requests);
+              this.editRequestsLoading.set(false);
+            },
+            error: (error: unknown) => {
+              this.editRequestsLoading.set(false);
+              this.error.set(this.describeError(error, 'Unable to load your part edit requests.'));
+            },
+          });
           this.designsService.fileRoots(this.projectId).subscribe({
             next: (result) => this.fileRoots.set(result.roots),
             error: (error: unknown) => {
@@ -974,13 +1087,25 @@ export class DesignPartsPage {
           });
         } else {
           this.fileRoots.set([]);
+          this.partEditRequests.set([]);
+          this.editRequestsLoading.set(false);
         }
       },
       error: (error: unknown) => {
         this.loading.set(false);
+        this.editRequestsLoading.set(false);
         this.error.set(this.describeError(error, 'Unable to load this project design workspace.'));
       },
     });
+  }
+
+  private markEditRequestConsumed(partId: number): void {
+    const request = this.editRequestForPart(partId);
+    if (!request) {
+      return;
+    }
+    this.partEditRequests.update((requests) => requests.map((item) =>
+      item.id === request.id ? { ...item, status: 'CONSUMED' } : item));
   }
 
   private buildRows(mainAssembly: DesignMainAssembly): RegisterRow[] {

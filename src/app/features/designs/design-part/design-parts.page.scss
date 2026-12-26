@@ -61,6 +61,10 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .notice { margin: 12px 0; padding: 11px 13px; border-radius: 8px; }
 .notice.error { color: #a52d39; background: #fff0f1; }
 .notice.success { color: #197048; background: #eaf7f0; }
+.edit-request-form h2 { margin: 0 0 8px; font-size: 16px; }
+.edit-request-form p { margin: 0 0 12px; color: #526178; font-size: 12px; }
+.edit-request-status, .edit-request-comment { display: block; margin-top: 5px; color: #526178; font-size: 10px; }
+.edit-request-comment { max-width: 180px; overflow-wrap: anywhere; }
 .empty-state { padding: 24px; text-align: center; }
 .empty-state h2 { margin: 0 0 7px; }
 .empty-state p { margin: 0; color: #64728a; }

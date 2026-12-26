@@ -1607,6 +1607,7 @@ input:focus-visible {
   cursor: pointer;
 }
 .design-parts-page .editable-assembly { cursor: zoom-in; }
+.design-parts-page .locked-ready-part-row .editable-assembly { cursor: not-allowed; }
 .design-parts-page .assembly-actions { position: relative; display: inline-block; margin-top: 6px; }
 .design-parts-page .assembly-actions summary {
   width: 28px; height: 28px; border: 1px solid #cbd5e1; border-radius: 6px;

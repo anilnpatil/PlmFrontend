@@ -3,7 +3,7 @@ import { DecimalPipe } from '@angular/common';
 import { Component, Directive, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
 
 import { Project, ProjectsService } from '../projects/projects.service';
 import { ElectricalService } from '../electrical/electrical.service';
@@ -18,7 +18,11 @@ import {
   PurchaseOrderStatus,
   QuotationStatus,
 } from './operations.service';
-import { DesignsService } from '../designs/designs.service';
+import {
+  DesignPartEditDecision,
+  DesignPartEditRequest,
+  DesignsService,
+} from '../designs/designs.service';
 import { SupplierAutocompleteComponent } from '../suppliers/supplier-autocomplete.component';
 import { SupplierFormComponent } from '../suppliers/supplier-form.component';
 import {
@@ -41,6 +45,10 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
   protected readonly projectId = Number(this.route.snapshot.paramMap.get('projectId'));
   protected readonly project = signal<Project | null>(null);
   protected readonly components = signal<ProcurementComponent[]>([]);
+  protected readonly designPartEditRequests = signal<DesignPartEditRequest[]>([]);
+  protected readonly canReviewDesignPartEditRequests = signal(false);
+  protected readonly reviewingEditRequests = signal<ReadonlySet<number>>(new Set<number>());
+  protected readonly editRequestReviewComments = signal<Partial<Record<number, string>>>({});
   protected readonly purchaseOrderDocuments = signal<PurchaseOrderDocument[]>([]);
   protected readonly selectedPartIds = signal<number[]>([]);
   protected readonly editingDrafts = signal<Record<number, ProcurementWorkflowRequest>>({});
@@ -223,6 +231,10 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     return this.flowType === 'electricalPurchase' || this.flowType === 'electricalManufacturing';
   }
 
+  protected get supportsDesignPartEditRequests(): boolean {
+    return this.flowType === 'purchase' || this.flowType === 'manufacturing';
+  }
+
   protected get isPurchaseFlow(): boolean {
     return this.flowType === 'purchase' || this.flowType === 'electricalPurchase';
   }
@@ -234,6 +246,48 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
   protected get supplierType(): SupplierServiceType {
     return this.flowType === 'purchase' || this.flowType === 'electricalPurchase'
       ? 'PURCHASE' : 'MANUFACTURING';
+  }
+
+  protected setEditRequestReviewComment(requestId: number, comment: string): void {
+    this.editRequestReviewComments.update((comments) => ({ ...comments, [requestId]: comment }));
+  }
+
+  protected reviewDesignPartEditRequest(
+    request: DesignPartEditRequest,
+    decision: DesignPartEditDecision,
+  ): void {
+    if (!this.canReviewDesignPartEditRequests()
+      || this.reviewingEditRequests().has(request.id)) {
+      return;
+    }
+    this.reviewingEditRequests.update((ids) => new Set(ids).add(request.id));
+    this.error.set('');
+    this.message.set('');
+    this.designsService.reviewPartEditRequest(
+      this.projectId,
+      request.id,
+      decision,
+      this.editRequestReviewComments()[request.id] ?? '',
+    ).subscribe({
+      next: () => {
+        this.designPartEditRequests.update((requests) => requests.filter((item) => item.id !== request.id));
+        this.reviewingEditRequests.update((ids) => {
+          const next = new Set(ids);
+          next.delete(request.id);
+          return next;
+        });
+        this.message.set(
+          `Edit request for ${request.partNumber} ${decision === 'APPROVE' ? 'approved' : 'rejected'}.`);
+      },
+      error: (error: unknown) => {
+        this.reviewingEditRequests.update((ids) => {
+          const next = new Set(ids);
+          next.delete(request.id);
+          return next;
+        });
+        this.error.set(this.describeError(error, `Unable to review the request for ${request.partNumber}.`));
+      },
+    });
   }
 
   protected get purchaseOrderDiscipline(): PurchaseOrderDiscipline {
@@ -940,15 +994,24 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
         : this.flowType === 'electricalPurchase'
           ? this.operationsService.electricalPurchaseComponents(this.projectId)
           : this.operationsService.electricalManufacturingComponents(this.projectId);
+    const editRequestQueue = this.supportsDesignPartEditRequests
+      ? this.designsService.partEditRequestsForReview(
+        this.projectId,
+        this.flowType === 'purchase' ? 'PURCHASE' : 'MANUFACTURE',
+      )
+      : of({ canReview: false, requests: [] });
     forkJoin({
       project: this.projectsService.getProject(this.projectId),
       components,
+      editRequestQueue,
       documents: this.operationsService.purchaseOrderDocuments(
         this.projectId, this.purchaseOrderDiscipline, this.purchaseOrderFlow),
     }).subscribe({
       next: (result) => {
         this.project.set(result.project);
         this.components.set(result.components);
+        this.designPartEditRequests.set(result.editRequestQueue.requests);
+        this.canReviewDesignPartEditRequests.set(result.editRequestQueue.canReview);
         this.purchaseOrderDocuments.set(result.documents);
         this.selectedPartIds.set([]);
         this.loading.set(false);

@@ -33,6 +33,37 @@ export interface DesignPart {
 
 export type ModeOfPurchase = 'PURCHASE' | 'MANUFACTURE' | 'STOCK';
 export type PartStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'READY_TO_PURCHASE' | 'AVAILABLE_IN_STOCK';
+export type DesignPartEditRequestStatus =
+  | 'PENDING'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'CONSUMED'
+  | 'EXPIRED';
+export type DesignPartEditDecision = 'APPROVE' | 'REJECT';
+
+export interface DesignPartEditRequest {
+  id: number;
+  designPartId: number;
+  partNumber: string;
+  partName: string;
+  mainAssemblyNumber: string;
+  mainAssemblyName: string;
+  subAssemblyNumber: string | null;
+  subAssemblyName: string | null;
+  modeOfPurchase: ModeOfPurchase;
+  requestedBy: string;
+  reason: string;
+  status: DesignPartEditRequestStatus;
+  requestedAt: string;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  reviewComment: string | null;
+}
+
+export interface DesignPartEditRequestQueue {
+  canReview: boolean;
+  requests: DesignPartEditRequest[];
+}
 
 export interface DesignSubAssembly {
   id: number;
@@ -213,6 +244,41 @@ export class DesignsService {
     return this.http.get<DesignFileBrowserResponse>(`${this.projectUrl(projectId)}/file-browser`, {
       params: { rootId, path },
     });
+  }
+
+  myPartEditRequests(projectId: number): Observable<DesignPartEditRequest[]> {
+    return this.http.get<DesignPartEditRequest[]>(
+      `${this.projectUrl(projectId)}/parts/edit-requests/mine`,
+    );
+  }
+
+  requestPartEdit(projectId: number, partId: number, reason: string): Observable<DesignPartEditRequest> {
+    return this.http.post<DesignPartEditRequest>(
+      `${this.projectUrl(projectId)}/parts/${partId}/edit-requests`,
+      { reason },
+    );
+  }
+
+  partEditRequestsForReview(
+    projectId: number,
+    mode: 'PURCHASE' | 'MANUFACTURE',
+  ): Observable<DesignPartEditRequestQueue> {
+    return this.http.get<DesignPartEditRequestQueue>(
+      `${this.projectUrl(projectId)}/part-edit-requests`,
+      { params: { mode } },
+    );
+  }
+
+  reviewPartEditRequest(
+    projectId: number,
+    requestId: number,
+    decision: DesignPartEditDecision,
+    comment: string,
+  ): Observable<DesignPartEditRequest> {
+    return this.http.patch<DesignPartEditRequest>(
+      `${this.projectUrl(projectId)}/part-edit-requests/${requestId}`,
+      { decision, comment },
+    );
   }
 
   fileRoots(projectId: number): Observable<DesignFileRootsResponse> {
