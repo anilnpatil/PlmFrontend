@@ -1,0 +1,65 @@
+<section class="history-detail-page">
+  <a class="back-link" routerLink="/edit-request-history">← All projects</a>
+
+  @if (loading()) {
+    <section class="empty-state" role="status">Loading edit-request history…</section>
+  } @else if (error()) {
+    <p class="page-error" role="alert">{{ error() }}</p>
+  } @else if (project(); as currentProject) {
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">{{ currentProject.projectNumber }}</p>
+        <h1>{{ currentProject.projectName }}</h1>
+        <p class="subtitle">Part edit-request history</p>
+      </div>
+      <span class="request-count">{{ requests().length }} {{ requests().length === 1 ? 'request' : 'requests' }}</span>
+    </header>
+
+    @if (requests().length === 0) {
+      <section class="empty-state">
+        <h2>No edit requests yet</h2>
+        <p>Requests submitted for this project will appear here.</p>
+      </section>
+    } @else {
+      <ol class="request-list" aria-label="Edit request history">
+        @for (request of requests(); track request.id) {
+          <li class="request-card">
+            <div class="request-heading">
+              <div>
+                <p class="part-number">{{ request.partNumber }} · {{ request.partName }}</p>
+                <p class="assembly">{{ request.mainAssemblyNumber }} · {{ request.mainAssemblyName }}</p>
+                <p class="assembly">{{ subAssemblyLabel(request) }}</p>
+              </div>
+              <span class="status" [class]="'status status-' + request.status.toLowerCase()">
+                {{ statusLabel(request.status) }}
+              </span>
+            </div>
+
+            <dl class="request-meta">
+              <div><dt>Requested by</dt><dd>{{ request.requestedBy }}</dd></div>
+              <div><dt>Requested</dt><dd>{{ request.requestedAt | date: 'medium' }}</dd></div>
+              <div><dt>Workflow</dt><dd>{{ request.modeOfPurchase === 'PURCHASE' ? 'Purchase' : 'Sourcing' }}</dd></div>
+              @if (request.reviewedBy) {
+                <div><dt>Reviewed by</dt><dd>{{ request.reviewedBy }}</dd></div>
+              }
+              @if (request.reviewedAt) {
+                <div><dt>Reviewed</dt><dd>{{ request.reviewedAt | date: 'medium' }}</dd></div>
+              }
+            </dl>
+
+            <section class="request-reason">
+              <h2>Reason</h2>
+              <p>{{ request.reason }}</p>
+            </section>
+            @if (request.reviewComment) {
+              <section class="review-comment">
+                <h2>Review comment</h2>
+                <p>{{ request.reviewComment }}</p>
+              </section>
+            }
+          </li>
+        }
+      </ol>
+    }
+  }
+</section>

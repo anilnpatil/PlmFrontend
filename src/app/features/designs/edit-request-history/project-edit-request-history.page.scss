@@ -1,0 +1,176 @@
+.history-detail-page {
+  display: grid;
+  gap: 18px;
+  padding: 28px;
+}
+
+.back-link {
+  width: fit-content;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.page-heading,
+.request-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-heading h1,
+.empty-state h2,
+.request-reason h2,
+.review-comment h2 {
+  margin: 0;
+  color: #0f172a;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.subtitle,
+.assembly,
+.empty-state p {
+  margin: 6px 0 0;
+  color: #64748b;
+}
+
+.request-count {
+  flex: 0 0 auto;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.request-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.request-card,
+.empty-state,
+.page-error {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+  padding: 18px;
+}
+
+.request-heading {
+  align-items: center;
+}
+
+.part-number {
+  margin: 0;
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.assembly {
+  font-size: 12px;
+}
+
+.status {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.status-pending {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.status-approved,
+.status-consumed {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.status-rejected,
+.status-expired {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.request-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+  margin: 16px 0;
+  padding: 14px 0;
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.request-meta div {
+  min-width: 0;
+}
+
+.request-meta dt {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.request-meta dd {
+  overflow-wrap: anywhere;
+  margin: 4px 0 0;
+  color: #334155;
+  font-size: 13px;
+}
+
+.request-reason h2,
+.review-comment h2 {
+  font-size: 12px;
+}
+
+.request-reason p,
+.review-comment p {
+  margin: 6px 0 0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.review-comment {
+  margin-top: 14px;
+  border-left: 3px solid #cbd5e1;
+  padding-left: 12px;
+}
+
+.empty-state,
+.page-error {
+  color: #475569;
+  padding: 24px;
+}
+
+.page-error {
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+@media (max-width: 600px) {
+  .history-detail-page {
+    padding: 18px 14px;
+  }
+
+  .request-heading {
+    flex-direction: column;
+  }
+}

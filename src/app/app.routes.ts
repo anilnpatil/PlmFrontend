@@ -49,6 +49,16 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', component: OverviewDashboardPage },
       { path: 'account', component: AccountPage },
       {
+        path: 'edit-request-history/:projectId',
+        loadComponent: () => import('./features/designs/edit-request-history/project-edit-request-history.page')
+          .then((module) => module.ProjectEditRequestHistoryPage),
+      },
+      {
+        path: 'edit-request-history',
+        loadComponent: () => import('./features/designs/edit-request-history/edit-request-history.page')
+          .then((module) => module.EditRequestHistoryPage),
+      },
+      {
         path: 'team-assignments',
         loadComponent: () => import('./features/projects/assignments/project-assignments.page')
           .then((module) => module.ProjectAssignmentsPage),

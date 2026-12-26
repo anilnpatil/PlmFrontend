@@ -86,6 +86,7 @@ export class MainLayoutComponent implements AfterViewInit, OnDestroy {
   protected readonly showingFeature = computed(() => [
     'Overview',
     'Projects',
+    'Edit Request History',
     'Documents',
     'Team Assignments',
     'Mechanical',
@@ -172,6 +173,7 @@ export class MainLayoutComponent implements AfterViewInit, OnDestroy {
       items: [
         { label: 'Overview', icon: 'M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z', route: '/' },
         { label: 'Projects', icon: 'M3 7.5 12 3l9 4.5-9 4.5-9-4.5ZM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5', route: '/projects' },
+        { label: 'Edit Request History', icon: 'M12 8v4l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', route: '/edit-request-history' },
         { label: 'Team Assignments', icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6', route: '/team-assignments' },
         { label: 'Tasks', icon: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01' },
         { label: 'Documents', icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8', route: '/documents' },

@@ -1,0 +1,47 @@
+<section class="history-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">DESIGN APPROVALS</p>
+      <h1>Edit Request History</h1>
+      <p class="subtitle">Choose a project to view its complete part edit-request history.</p>
+    </div>
+    <span class="project-count">{{ totalElements() }} {{ totalElements() === 1 ? 'project' : 'projects' }}</span>
+  </header>
+
+  @if (error()) {
+    <p class="page-error" role="alert">{{ error() }}</p>
+  } @else if (loading()) {
+    <section class="empty-state" role="status">Loading projects…</section>
+  } @else if (projects().length === 0) {
+    <section class="empty-state">
+      <h2>No projects available</h2>
+      <p>Projects you can access will appear here.</p>
+    </section>
+  } @else {
+    <div class="project-grid">
+      @for (project of projects(); track project.id) {
+        <article class="project-card">
+          <p class="eyebrow">{{ project.projectNumber }}</p>
+          <h2>{{ project.projectName }}</h2>
+          <p class="customer-name">{{ project.customerName }}</p>
+          @if (project.projectDescription) {
+            <p class="description">{{ project.projectDescription }}</p>
+          }
+          <a class="open-link" [routerLink]="['/edit-request-history', project.id]">
+            View edit history
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+          </a>
+        </article>
+      }
+    </div>
+    @if (totalPages() > 1) {
+      <nav class="pagination" aria-label="Project pages">
+        <button type="button" [disabled]="loading() || page() === 0"
+          (click)="changePage(page() - 1)">Previous</button>
+        <span>Page {{ page() + 1 }} of {{ totalPages() }}</span>
+        <button type="button" [disabled]="loading() || page() + 1 >= totalPages()"
+          (click)="changePage(page() + 1)">Next</button>
+      </nav>
+    }
+  }
+</section>

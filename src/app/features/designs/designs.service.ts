@@ -252,6 +252,12 @@ export class DesignsService {
     );
   }
 
+  partEditRequestHistory(projectId: number): Observable<DesignPartEditRequest[]> {
+    return this.http.get<DesignPartEditRequest[]>(
+      `${this.projectUrl(projectId)}/part-edit-requests/history`,
+    );
+  }
+
   requestPartEdit(projectId: number, partId: number, reason: string): Observable<DesignPartEditRequest> {
     return this.http.post<DesignPartEditRequest>(
       `${this.projectUrl(projectId)}/parts/${partId}/edit-requests`,

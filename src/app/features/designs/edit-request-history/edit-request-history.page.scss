@@ -1,0 +1,139 @@
+.history-page {
+  display: grid;
+  gap: 20px;
+  padding: 28px;
+}
+
+.page-heading,
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-heading h1,
+.project-card h2,
+.empty-state h2 {
+  margin: 0;
+  color: #0f172a;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.subtitle,
+.customer-name,
+.description,
+.empty-state p {
+  margin: 6px 0 0;
+  color: #64748b;
+}
+
+.project-count {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  align-items: stretch;
+  gap: 16px;
+}
+
+.project-card,
+.empty-state,
+.page-error {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+  padding: 20px;
+}
+
+.project-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  box-shadow: 0 2px 8px rgb(15 23 42 / 5%);
+}
+
+.project-card h2 {
+  font-size: 18px;
+}
+
+.description {
+  overflow: hidden;
+  margin-bottom: 16px;
+  text-overflow: ellipsis;
+}
+
+.open-link,
+.pagination button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 9px 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  color: #1d4ed8;
+  background: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.open-link {
+  justify-content: space-between;
+  margin-top: auto;
+}
+
+.open-link svg {
+  width: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.pagination {
+  justify-content: center;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.pagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.empty-state,
+.page-error {
+  color: #475569;
+  padding: 24px;
+}
+
+.page-error {
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+@media (max-width: 600px) {
+  .history-page {
+    padding: 18px 14px;
+  }
+
+  .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
