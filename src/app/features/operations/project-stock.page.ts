@@ -131,6 +131,7 @@ export class ProjectStockPage {
       return;
     }
     const available = !unavailable;
+    const storeCheck = row.component.storeCheck;
     this.saving.set(true);
     this.error.set('');
     this.message.set('');
@@ -152,7 +153,9 @@ export class ProjectStockPage {
         this.saving.set(false);
         if (unavailable) {
           this.components.update((components) => components.filter((item) => item.key !== row.key));
-          this.message.set(`${updated.partNumber} is unavailable and has been returned to Design as Ready to Purchase.`);
+          this.message.set(storeCheck
+            ? `${updated.partNumber} is not available in store and has returned to Purchase.`
+            : `${updated.partNumber} is unavailable and has been returned to Design as Ready to Purchase.`);
           return;
         }
         this.components.update((components) => components.map((item) =>
@@ -165,7 +168,9 @@ export class ProjectStockPage {
               totalWeightKg: updated.totalWeightKg,
             }
             : item));
-        this.message.set(`Full quantity confirmed for ${updated.partNumber}. It is now eligible for assembly.`);
+        this.message.set(storeCheck
+          ? `${updated.partNumber} is available in store and is now eligible for assembly.`
+          : `Full quantity confirmed for ${updated.partNumber}. It is now eligible for assembly.`);
       },
       error: (error: unknown) => {
         this.saving.set(false);

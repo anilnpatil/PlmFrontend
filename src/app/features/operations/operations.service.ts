@@ -16,6 +16,7 @@ export type AvailabilityStatus =
   | 'PENDING_CONFIRMATION'
   | 'AVAILABLE'
   | 'UNAVAILABLE';
+export type StoreStatus = 'NOT_CHECKED' | 'PENDING' | 'AVAILABLE' | 'NOT_AVAILABLE';
 export type AssemblyStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
 export type ControlsStage =
   | 'PRE_PROGRAMMING'
@@ -67,6 +68,8 @@ export interface ProcurementComponent {
   partReceivedStatus: PartReceivedStatus | null;
   storeInwardNumber: string | null;
   qualityStatus: QualityStatus | null;
+  storeStatus: StoreStatus;
+  storeCheckReason: string | null;
 }
 
 export interface ProcurementWorkflowRequest {
@@ -148,6 +151,8 @@ interface ElectricalProcurementComponent {
   partReceivedStatus: PartReceivedStatus | null;
   storeInwardNumber: string | null;
   qualityStatus: QualityStatus | null;
+  storeStatus: StoreStatus;
+  storeCheckReason: string | null;
 }
 
 export interface ElectricalReceiptUpdateRequest {
@@ -184,6 +189,7 @@ export interface ProjectStockComponent {
   confirmedBy: string | null;
   confirmedAt: string | null;
   version: number | null;
+  storeCheck: boolean;
 }
 
 interface ElectricalStockComponent {
@@ -202,6 +208,7 @@ interface ElectricalStockComponent {
   confirmedBy: string | null;
   confirmedAt: string | null;
   version: number | null;
+  storeCheck: boolean;
 }
 
 export interface ProjectStockUpdateRequest {
@@ -265,6 +272,13 @@ export class OperationsService {
     return this.http.put<ProcurementComponent>(
       `${this.projectUrl(projectId)}/purchase/components/${designPartId}`,
       request,
+    );
+  }
+
+  requestPurchaseStoreCheck(projectId: number, designPartId: number): Observable<ProcurementComponent> {
+    return this.http.post<ProcurementComponent>(
+      `${this.projectUrl(projectId)}/purchase/components/${designPartId}/store-check`,
+      null,
     );
   }
 
@@ -403,6 +417,16 @@ export class OperationsService {
     return this.http.put<ElectricalProcurementComponent>(
       `${this.electricalProjectUrl(projectId)}/purchase/components/${electricalPartId}`,
       request,
+    ).pipe(map((item) => this.toProcurementComponent(item)));
+  }
+
+  requestElectricalPurchaseStoreCheck(
+    projectId: number,
+    electricalPartId: number,
+  ): Observable<ProcurementComponent> {
+    return this.http.post<ElectricalProcurementComponent>(
+      `${this.electricalProjectUrl(projectId)}/purchase/components/${electricalPartId}/store-check`,
+      null,
     ).pipe(map((item) => this.toProcurementComponent(item)));
   }
 

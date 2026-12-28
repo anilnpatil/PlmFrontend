@@ -174,6 +174,7 @@
                   <th>Quotation requested date</th><th>Quotation received date</th>
                   <th>Negotiation Unit Price</th><th>Final price</th>
                   <th>PO released status</th><th>PO released date</th><th>Lead time</th>
+                  @if (isPurchaseFlow) { <th>Store Status</th> }
                   <th>Action</th>
                 </tr>
               </thead>
@@ -232,6 +233,7 @@
                       @if (isEditing(component)) {
                         <select name="quotationStatus" [ngModel]="draftFor(component).quotationStatus"
                             (ngModelChange)="updateQuotationStatus(component, $event)" required
+                            [disabled]="draftFor(component).supplierId === null"
                             [class.status-not-requested]="draftFor(component).quotationStatus === 'NOT_REQUESTED'"
                             [class.status-requested]="draftFor(component).quotationStatus === 'REQUESTED'"
                             [class.status-received]="draftFor(component).quotationStatus === 'RECEIVED'">
@@ -239,6 +241,9 @@
                             <option [ngValue]="status.value">{{ status.label }}</option>
                           }
                         </select>
+                        @if (draftFor(component).supplierId === null) {
+                          <span class="field-help">Select a supplier before updating quotation status.</span>
+                        }
                       } @else {
                         <span class="quotation-status-label">
                           {{ statusLabel(component.quotationStatus ?? 'NOT_REQUESTED', quotationStatuses) }}
@@ -375,6 +380,16 @@
                         {{ component.leadTimeDays === null ? '—' : component.leadTimeDays + ' days' }}
                       }
                     </td>
+                    @if (isPurchaseFlow) {
+                      <td>
+                        <span [class]="storeStatusClass(component.storeStatus)">
+                          {{ storeStatusLabel(component.storeStatus) }}
+                        </span>
+                        @if (component.storeCheckReason) {
+                          <small>{{ component.storeCheckReason }}</small>
+                        }
+                      </td>
+                    }
                     <td class="workflow-actions" (dblclick)="$event.stopPropagation()">
                       @if (isEditing(component)) {
                         <button class="primary-button" type="button"
@@ -388,6 +403,14 @@
                           [disabled]="savingIds().has(component.designPartId)"
                           (click)="cancelEditing(component)">Cancel</button>
                       } @else {
+                        @if (isPurchaseFlow) {
+                          <button class="secondary-button" type="button"
+                            [disabled]="!canRequestStoreCheck(component)"
+                            (click)="requestStoreCheck(component)">
+                            {{ storeCheckingIds().has(component.designPartId)
+                              ? 'Requesting…' : storeCheckActionLabel(component) }}
+                          </button>
+                        }
                         @if (savedPurchaseOrderFor(component); as savedOrder) {
                           <button class="secondary-button" type="button"
                             [attr.aria-label]="'Review saved order ' + savedOrder.poNumber + ' for ' + component.partNumber"

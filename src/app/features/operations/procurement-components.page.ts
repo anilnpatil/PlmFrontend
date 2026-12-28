@@ -17,6 +17,7 @@ import {
   PurchaseOrderFlow,
   PurchaseOrderStatus,
   QuotationStatus,
+  StoreStatus,
 } from './operations.service';
 import {
   DesignPartEditDecision,
@@ -54,13 +55,15 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
   protected readonly editingDrafts = signal<Record<number, ProcurementWorkflowRequest>>({});
   protected readonly editingPoIds = signal<ReadonlySet<number>>(new Set<number>());
   protected readonly savingIds = signal<ReadonlySet<number>>(new Set<number>());
+  protected readonly storeCheckingIds = signal<ReadonlySet<number>>(new Set<number>());
   protected readonly selectedComponents = computed(() => {
     const selected = new Set(this.selectedPartIds());
     return this.components().filter((component) => selected.has(component.designPartId));
   });
   protected readonly selectedComponentsReady = computed(() =>
     this.selectedComponents().length > 0
-    && this.selectedComponents().every((component) => this.purchaseOrderRequirements(component).length === 0));
+    && this.selectedComponents().every((component) =>
+      this.canSelectForPurchaseOrder(component) && this.purchaseOrderRequirements(component).length === 0));
   protected readonly supplierDetails = signal<Record<number, Supplier>>({});
   protected readonly loadingSupplierDetails = signal(false);
   protected readonly selectedSuppliersReady = computed(() =>
@@ -300,7 +303,93 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
 
   protected canSelectForPurchaseOrder(component: ProcurementComponent): boolean {
     return !this.savedPurchaseOrderFor(component)
-      && component.purchaseOrderStatus !== 'RELEASED';
+      && component.purchaseOrderStatus !== 'RELEASED'
+      && component.storeStatus !== 'PENDING'
+      && component.storeStatus !== 'AVAILABLE';
+  }
+
+  protected canRequestStoreCheck(component: ProcurementComponent): boolean {
+    return this.isPurchaseFlow
+      && component.storeStatus !== 'PENDING'
+      && component.storeStatus !== 'AVAILABLE'
+      && component.purchaseOrderStatus !== 'RELEASED'
+      && !this.savedPurchaseOrderFor(component)
+      && !this.isEditing(component)
+      && !this.savingIds().has(component.designPartId)
+      && !this.saving()
+      && !this.storeCheckingIds().has(component.designPartId);
+  }
+
+  protected storeStatusLabel(status: StoreStatus): string {
+    switch (status) {
+      case 'NOT_CHECKED':
+        return 'Not checked';
+      case 'PENDING':
+        return 'Pending store check';
+      case 'AVAILABLE':
+        return 'Available in store';
+      case 'NOT_AVAILABLE':
+        return 'Not available in store';
+    }
+  }
+
+  protected storeStatusClass(status: StoreStatus): string {
+    switch (status) {
+      case 'NOT_CHECKED':
+        return 'status-badge status-not-requested';
+      case 'PENDING':
+        return 'status-badge status-requested';
+      case 'AVAILABLE':
+        return 'status-badge status-ok';
+      case 'NOT_AVAILABLE':
+        return 'status-badge status-not-ok';
+    }
+  }
+
+  protected storeCheckActionLabel(component: ProcurementComponent): string {
+    switch (component.storeStatus) {
+      case 'PENDING':
+        return 'Store Check Pending';
+      case 'AVAILABLE':
+        return 'Available in Store';
+      case 'NOT_AVAILABLE':
+        return 'Check Store Again';
+      case 'NOT_CHECKED':
+        return 'Store Check';
+    }
+  }
+
+  protected requestStoreCheck(component: ProcurementComponent): void {
+    if (!this.canRequestStoreCheck(component)) {
+      return;
+    }
+    this.storeCheckingIds.update((ids) => new Set([...ids, component.designPartId]));
+    this.error.set('');
+    this.message.set('');
+    const request = this.isElectricalFlow
+      ? this.operationsService.requestElectricalPurchaseStoreCheck(this.projectId, component.designPartId)
+      : this.operationsService.requestPurchaseStoreCheck(this.projectId, component.designPartId);
+    request.subscribe({
+      next: (updated) => {
+        this.storeCheckingIds.update((ids) => {
+          const next = new Set(ids);
+          next.delete(component.designPartId);
+          return next;
+        });
+        this.components.update((components) => components.map((item) =>
+          item.designPartId === updated.designPartId ? updated : item));
+        this.selectedPartIds.update((ids) => ids.filter((id) => id !== component.designPartId));
+        this.message.set(`Store check requested for ${updated.partNumber}. It is now in the Stock queue.`);
+      },
+      error: (error: unknown) => {
+        this.storeCheckingIds.update((ids) => {
+          const next = new Set(ids);
+          next.delete(component.designPartId);
+          return next;
+        });
+        this.error.set(this.describeError(error, `Unable to request a store check for ${component.partNumber}.`));
+      },
+    });
   }
 
   protected savedPurchaseOrderFor(component: ProcurementComponent): PurchaseOrderDocument | undefined {
@@ -337,6 +426,12 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
   }
 
   protected purchaseOrderSelectionHint(component: ProcurementComponent): string {
+    if (component.storeStatus === 'PENDING') {
+      return 'A store check is pending; complete it before creating a purchase order.';
+    }
+    if (component.storeStatus === 'AVAILABLE') {
+      return 'This part is available in store and is no longer available for purchase.';
+    }
     const savedOrder = this.savedPurchaseOrderFor(component);
     if (savedOrder) {
       return `Already included in saved ${this.flowLabel.toLowerCase()} order ${savedOrder.poNumber}.`;
@@ -613,6 +708,10 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
 
   protected updateQuotationStatus(component: ProcurementComponent, status: QuotationStatus): void {
     const draft = this.draftFor(component);
+    if (status !== 'NOT_REQUESTED' && draft.supplierId === null) {
+      this.error.set('Select a supplier before updating quotation status.');
+      return;
+    }
     draft.quotationStatus = status;
     if (status === 'NOT_REQUESTED') {
       draft.quotationNumber = null;
@@ -644,7 +743,9 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
 
   protected canReleasePurchaseOrderFor(component: ProcurementComponent): boolean {
     const draft = this.draftFor(component);
-    if (draft.quotationStatus !== 'RECEIVED') {
+    if (draft.quotationStatus !== 'RECEIVED'
+      || component.storeStatus === 'PENDING'
+      || component.storeStatus === 'AVAILABLE') {
       return false;
     }
     return !!draft.quotationNumber?.trim()
@@ -674,14 +775,28 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
   }
 
   protected setSupplier(component: ProcurementComponent, supplier: SupplierSuggestion | null): void {
-    this.editingDrafts.update((drafts) => ({
-      ...drafts,
-      [component.designPartId]: {
-        ...(drafts[component.designPartId] ?? this.draftFor(component)),
-      supplierId: supplier?.id ?? null,
-      supplierName: supplier?.name ?? null,
-      },
-    }));
+    this.editingDrafts.update((drafts) => {
+      const current = drafts[component.designPartId] ?? this.draftFor(component);
+      const supplierId = supplier?.id ?? null;
+      const supplierChanged = current.supplierId !== supplierId;
+      return {
+        ...drafts,
+        [component.designPartId]: {
+          ...current,
+          supplierId,
+          supplierName: supplier?.name ?? null,
+          ...(supplierChanged ? {
+            quotationStatus: 'NOT_REQUESTED' as const,
+            quotationNumber: null,
+            quotationRequestedDate: null,
+            quotationReceivedDate: null,
+            quotationPrice: null,
+            negotiationPrice: null,
+            finalPrice: null,
+          } : {}),
+        },
+      };
+    });
   }
 
   protected openSupplierForm(name: string, component: ProcurementComponent): void {

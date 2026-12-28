@@ -80,6 +80,9 @@
                   placeholder="Not recorded" />
               </td>
               <td class="stock-availability-cell">
+                @if (row.component.storeCheck) {
+                  <span class="status-badge status-requested">Purchase store check</span>
+                }
                 <select [ngModel]="row.availabilityChoice"
                   (ngModelChange)="row.availabilityChoice = $event"
                   [ngModelOptions]="{standalone: true}"
