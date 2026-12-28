@@ -12,7 +12,10 @@ export type PurchaseOrderDocumentStatus = 'DRAFT' | 'RELEASED';
 export type PartReceivedStatus = 'NOT_RECEIVED' | 'PARTIALLY_RECEIVED' | 'RECEIVED';
 export type QualityStatus = 'PENDING' | 'OK' | 'NOT_OK' | 'REWORK';
 export type ElectricalModeOfPurchase = 'PURCHASE' | 'MANUFACTURE' | 'STOCK';
-export type AvailabilityStatus = 'AVAILABLE' | 'UNAVAILABLE';
+export type AvailabilityStatus =
+  | 'PENDING_CONFIRMATION'
+  | 'AVAILABLE'
+  | 'UNAVAILABLE';
 export type AssemblyStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
 export type ControlsStage =
   | 'PRE_PROGRAMMING'
@@ -177,6 +180,10 @@ export interface ProjectStockComponent {
   filePath: string | null;
   totalWeightKg: number | null;
   availabilityStatus: AvailabilityStatus;
+  unavailabilityReason: string | null;
+  confirmedBy: string | null;
+  confirmedAt: string | null;
+  version: number | null;
 }
 
 interface ElectricalStockComponent {
@@ -191,11 +198,17 @@ interface ElectricalStockComponent {
   filePath: string | null;
   totalWeightKg: number | null;
   availabilityStatus: AvailabilityStatus;
+  unavailabilityReason: string | null;
+  confirmedBy: string | null;
+  confirmedAt: string | null;
+  version: number | null;
 }
 
 export interface ProjectStockUpdateRequest {
-  totalWeightKg: number;
-  availabilityStatus: AvailabilityStatus;
+  totalWeightKg: number | null;
+  available: boolean;
+  unavailabilityReason: string | null;
+  version: number | null;
 }
 
 export interface AssemblyComponent {

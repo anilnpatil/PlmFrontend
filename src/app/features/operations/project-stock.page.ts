@@ -7,11 +7,11 @@ import { forkJoin } from 'rxjs';
 import { DesignsService } from '../designs/designs.service';
 import { ElectricalService } from '../electrical/electrical.service';
 import {
-  AvailabilityStatus,
   OperationsService,
   ProjectStockComponent,
 } from './operations.service';
 
+type AvailabilityChoice = 'AVAILABLE' | 'UNAVAILABLE' | '';
 type StockDiscipline = 'MECHANICAL' | 'ELECTRICAL';
 type StockDisciplineFilter = 'ALL' | StockDiscipline;
 
@@ -19,6 +19,9 @@ interface StockRow {
   key: string;
   discipline: StockDiscipline;
   component: ProjectStockComponent;
+  availabilityChoice: AvailabilityChoice;
+  unavailabilityReason: string;
+  totalWeightKg: number | null;
 }
 
 @Component({
@@ -42,20 +45,12 @@ export class ProjectStockPage {
       return part.includes(search) && (discipline === 'ALL' || row.discipline === discipline);
     });
   });
-  protected readonly selectedRow = signal<StockRow | null>(null);
   protected readonly disciplineFilter = signal<StockDisciplineFilter>('ALL');
   protected readonly searchFilter = signal('');
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly error = signal('');
   protected readonly message = signal('');
-  protected totalWeightKg: number | null = null;
-  protected availabilityStatus: AvailabilityStatus = 'AVAILABLE';
-  protected readonly availabilityStatuses: Array<{ value: AvailabilityStatus; label: string }> = [
-    { value: 'AVAILABLE', label: 'Available' },
-    { value: 'UNAVAILABLE', label: 'Unavailable' },
-  ];
-
   constructor() {
     if (!Number.isSafeInteger(this.projectId) || this.projectId < 1) {
       this.error.set('The project ID in this URL is invalid.');
@@ -63,18 +58,6 @@ export class ProjectStockPage {
       return;
     }
     this.loadComponents();
-  }
-
-  protected startEditing(row: StockRow): void {
-    this.selectedRow.set(row);
-    this.totalWeightKg = row.component.totalWeightKg;
-    this.availabilityStatus = row.component.availabilityStatus;
-    this.error.set('');
-    this.message.set('');
-  }
-
-  protected cancelEditing(): void {
-    this.selectedRow.set(null);
   }
 
   protected clearFilters(): void {
@@ -128,34 +111,61 @@ export class ProjectStockPage {
     });
   }
 
-  protected saveStock(): void {
-    const row = this.selectedRow();
-    if (row === null || this.saving()) {
+  protected saveStock(row: StockRow): void {
+    if (this.saving()) {
       return;
     }
-    if (this.totalWeightKg === null || !Number.isFinite(this.totalWeightKg) || this.totalWeightKg < 0) {
-      this.error.set('Enter a valid total stock weight in kilograms.');
+    if (row.availabilityChoice === '') {
+      this.error.set('Select whether the full required quantity is available.');
       return;
     }
+    if (row.totalWeightKg !== null
+      && (!Number.isFinite(row.totalWeightKg) || row.totalWeightKg < 0)) {
+      this.error.set('Enter a valid total stock weight in kilograms or leave it blank.');
+      return;
+    }
+    const unavailable = row.availabilityChoice === 'UNAVAILABLE';
+    const reason = row.unavailabilityReason.trim();
+    if (unavailable && !reason) {
+      this.error.set('Add a reason when the required quantity is unavailable.');
+      return;
+    }
+    const available = !unavailable;
     this.saving.set(true);
     this.error.set('');
     this.message.set('');
     const update = row.discipline === 'ELECTRICAL'
       ? this.operationsService.updateElectricalStock(this.projectId, row.component.designPartId, {
-        totalWeightKg: this.totalWeightKg,
-        availabilityStatus: this.availabilityStatus,
+        totalWeightKg: row.totalWeightKg,
+        available,
+        unavailabilityReason: unavailable ? reason : null,
+        version: row.component.version,
       })
       : this.operationsService.updateProjectStock(this.projectId, row.component.designPartId, {
-        totalWeightKg: this.totalWeightKg,
-        availabilityStatus: this.availabilityStatus,
+        totalWeightKg: row.totalWeightKg,
+        available,
+        unavailabilityReason: unavailable ? reason : null,
+        version: row.component.version,
       });
     update.subscribe({
       next: (updated) => {
-        this.components.update((components) => components.map((item) =>
-          item.key === row.key ? { ...item, component: updated } : item));
         this.saving.set(false);
-        this.selectedRow.set(null);
-        this.message.set(`Project stock saved for ${updated.partNumber}.`);
+        if (unavailable) {
+          this.components.update((components) => components.filter((item) => item.key !== row.key));
+          this.message.set(`${updated.partNumber} is unavailable and has been returned to Design as Ready to Purchase.`);
+          return;
+        }
+        this.components.update((components) => components.map((item) =>
+          item.key === row.key
+            ? {
+              ...item,
+              component: updated,
+              availabilityChoice: 'AVAILABLE',
+              unavailabilityReason: '',
+              totalWeightKg: updated.totalWeightKg,
+            }
+            : item));
+        this.message.set(`Full quantity confirmed for ${updated.partNumber}. It is now eligible for assembly.`);
       },
       error: (error: unknown) => {
         this.saving.set(false);
@@ -190,6 +200,11 @@ export class ProjectStockPage {
       key: `${discipline}:${component.designPartId}`,
       discipline,
       component,
+      availabilityChoice: component.availabilityStatus === 'AVAILABLE'
+        ? 'AVAILABLE'
+        : component.availabilityStatus === 'PENDING_CONFIRMATION' ? '' : 'UNAVAILABLE',
+      unavailabilityReason: component.unavailabilityReason ?? '',
+      totalWeightKg: component.totalWeightKg,
     };
   }
 

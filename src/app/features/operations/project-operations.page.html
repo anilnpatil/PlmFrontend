@@ -19,7 +19,7 @@
           <p>{{ project.projectNumber }} · {{ project.customerName }}</p>
           <div class="form-actions"
             [class.electrical-actions]="flow === 'purchase' || flow === 'manufacturing'
-              || flow === 'quality' || flow === 'stock' || flow === 'assembly'">
+              || flow === 'quality' || flow === 'assembly'">
             @if (flow === 'receiving') {
               <a class="primary-button" [routerLink]="['/projects', project.id, 'receiving']">
                 <span>Combined<br>Receiving</span>
@@ -32,12 +32,16 @@
                 [routerLink]="['/projects', project.id, 'electrical', 'quality']">
                 <span>Electrical<br>Quality</span>
               </a>
+            } @else if (flow === 'stock') {
+              <a class="primary-button" [routerLink]="['/projects', project.id, 'stock']">
+                <span>Project Stock</span>
+              </a>
             } @else {
               <a class="primary-button" [routerLink]="['/projects', project.id, flow === 'manufacturing' ? 'sourcing' : flow]">
                 <span>Mechanical<br>{{ flowLabel }}</span>
               </a>
             }
-            @if (flow === 'purchase' || flow === 'manufacturing' || flow === 'stock' || flow === 'assembly') {
+            @if (flow === 'purchase' || flow === 'manufacturing' || flow === 'assembly') {
               <a class="electrical-workflow-button"
                 [routerLink]="['/projects', project.id, 'electrical', flow === 'manufacturing' ? 'sourcing' : flow]">
                 <span>Electrical<br>{{ flowLabel }}</span>

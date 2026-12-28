@@ -853,6 +853,7 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
       return;
     }
     const draft = this.draftFor(component);
+    const workflowRequest = { ...draft, quantity: component.quantity };
     if (draft.quotationStatus !== 'NOT_REQUESTED' && !draft.quotationRequestedDate) {
       this.error.set('Enter the date the supplier quotation was requested.');
       return;
@@ -881,12 +882,12 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     this.error.set('');
     this.message.set('');
     const update = this.flowType === 'purchase'
-      ? this.operationsService.updatePurchaseComponent(this.projectId, designPartId, draft)
+      ? this.operationsService.updatePurchaseComponent(this.projectId, designPartId, workflowRequest)
       : this.flowType === 'manufacturing'
-        ? this.operationsService.updateManufacturingComponent(this.projectId, designPartId, draft)
+        ? this.operationsService.updateManufacturingComponent(this.projectId, designPartId, workflowRequest)
         : this.flowType === 'electricalPurchase'
-          ? this.operationsService.updateElectricalPurchaseComponent(this.projectId, designPartId, draft)
-          : this.operationsService.updateElectricalManufacturingComponent(this.projectId, designPartId, draft);
+          ? this.operationsService.updateElectricalPurchaseComponent(this.projectId, designPartId, workflowRequest)
+          : this.operationsService.updateElectricalManufacturingComponent(this.projectId, designPartId, workflowRequest);
     update.subscribe({
       next: (updated) => {
         this.components.update((components) => components.map((component) =>
@@ -935,8 +936,7 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
     component: ProcurementComponent,
     draft: ProcurementWorkflowRequest,
   ): boolean {
-    return draft.quantity !== component.quantity
-      || draft.supplierId !== component.supplierId
+    return draft.supplierId !== component.supplierId
       || draft.supplierName !== component.supplierName
       || draft.quotationStatus !== (component.quotationStatus ?? 'NOT_REQUESTED')
       || draft.quotationNumber !== component.quotationNumber

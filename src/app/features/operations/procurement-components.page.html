@@ -148,7 +148,10 @@
       @for (group of componentGroups(); track group.title) {
         <section class="queue-section">
           <h2>{{ group.title }}</h2>
-          <p class="table-hint">Double-click a component row to edit its workflow details.</p>
+          <p class="table-hint">
+            Double-click a component row to edit workflow details. Quantity is managed in Design;
+            request a Design edit to change it.
+          </p>
           <div class="table-scroll">
             <div>
               <table class="components-table file-column-table"
@@ -219,14 +222,7 @@
                         <span class="no-design-file">No file attached</span>
                       }
                     </td>
-                    <td>
-                      @if (isEditing(component)) {
-                        <input type="number" name="quantity" [(ngModel)]="draftFor(component).quantity"
-                          min="0.001" step="0.001" [attr.aria-label]="'Quantity for ' + component.partNumber" required />
-                      } @else {
-                        {{ component.quantity }}
-                      }
-                    </td>
+                    <td>{{ component.quantity }}</td>
                     <td>{{ component.mainAssemblyNumber }}{{ component.subAssemblyNumber ? ' / ' + component.subAssemblyNumber : '' }}</td>
                     <td>{{ component.make || '—' }}</td>
                     <td class="status-cell"

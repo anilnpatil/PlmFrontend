@@ -2,34 +2,6 @@
   @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
   @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
 
-  @if (selectedRow() !== null) {
-    <section class="panel editor" aria-labelledby="stock-form-title">
-      <h2 id="stock-form-title">Update project stock</h2>
-      <form #stockForm="ngForm" (ngSubmit)="saveStock()">
-        <div class="form-grid">
-          <label>Total stock weight (kg)
-            <input type="number" name="totalWeightKg" [(ngModel)]="totalWeightKg"
-              required min="0" step="0.001" />
-          </label>
-          <label>Availability
-            <select name="availabilityStatus" [(ngModel)]="availabilityStatus" required>
-              @for (status of availabilityStatuses; track status.value) {
-                <option [ngValue]="status.value">{{ status.label }}</option>
-              }
-            </select>
-          </label>
-        </div>
-        <p class="field-help">Weight is the total weight for this project stock item.</p>
-        <div class="form-actions">
-          <button class="primary-button" type="submit" [disabled]="stockForm.invalid || saving()">
-            {{ saving() ? 'Saving…' : 'Save stock details' }}
-          </button>
-          <button class="secondary-button" type="button" (click)="cancelEditing()">Cancel</button>
-        </div>
-      </form>
-    </section>
-  }
-
   @if (!loading() && components().length > 0) {
     <section class="component-filters" aria-label="Filter project stock">
       <label>Part number or name
@@ -59,7 +31,7 @@
   } @else if (components().length === 0 && !error()) {
     <section class="panel empty-state">
       <h2>No project stock components available</h2>
-      <p>Set a Mechanical or Electrical part's mode to Stock and status to Available in Stock to list it here.</p>
+      <p>Parts assigned to Project Stock appear here and require store confirmation before assembly.</p>
     </section>
   } @else if (visibleComponents().length === 0 && !error()) {
     <section class="panel empty-state">
@@ -73,7 +45,7 @@
         <thead>
           <tr>
             <th>Discipline</th><th>Part number</th><th>Part name</th><th>Part file</th><th>Quantity</th>
-            <th>Assembly</th><th>Total weight</th><th>Availability</th><th>Action</th>
+            <th>Assembly</th><th>Total weight (kg)</th><th>Availability</th>
           </tr>
         </thead>
         <tbody>
@@ -99,9 +71,48 @@
               </td>
               <td>{{ row.component.quantity }}</td>
               <td>{{ row.component.mainAssemblyNumber }}{{ row.component.subAssemblyNumber ? ' / ' + row.component.subAssemblyNumber : '' }}</td>
-              <td>{{ row.component.totalWeightKg === null ? 'Not recorded' : row.component.totalWeightKg + ' kg' }}</td>
-              <td>{{ row.component.availabilityStatus === 'AVAILABLE' ? 'Available' : 'Unavailable' }}</td>
-              <td><button class="secondary-button" type="button" (click)="startEditing(row)">Update</button></td>
+              <td>
+                <input type="number" min="0" step="0.001" [style.width.px]="130" [disabled]="saving()"
+                  [ngModel]="row.totalWeightKg"
+                  (ngModelChange)="row.totalWeightKg = $event"
+                  [ngModelOptions]="{standalone: true}"
+                  [attr.aria-label]="'Total stock weight in kilograms for ' + row.component.partNumber"
+                  placeholder="Not recorded" />
+              </td>
+              <td class="stock-availability-cell">
+                <select [ngModel]="row.availabilityChoice"
+                  (ngModelChange)="row.availabilityChoice = $event"
+                  [ngModelOptions]="{standalone: true}"
+                  [disabled]="saving()"
+                  [class]="row.availabilityChoice === 'AVAILABLE'
+                    ? 'status-badge status-ok'
+                    : row.availabilityChoice === 'UNAVAILABLE'
+                      ? 'status-badge status-not-ok'
+                      : 'status-badge status-pending'"
+                  [attr.aria-label]="'Update availability for ' + row.component.partNumber">
+                  <option value="">Update availability</option>
+                  <option value="AVAILABLE">Available</option>
+                  <option value="UNAVAILABLE">Not Available</option>
+                </select>
+                @if (row.availabilityChoice === 'UNAVAILABLE') {
+                  <textarea
+                    [ngModel]="row.unavailabilityReason"
+                    (ngModelChange)="row.unavailabilityReason = $event"
+                    [ngModelOptions]="{standalone: true}"
+                    [disabled]="saving()"
+                    maxlength="1000" rows="2"
+                    style="box-sizing: border-box; width: 100%; min-height: 52px; margin-top: 6px; padding: 7px; border: 1px solid #efb1b8; border-radius: 7px; color: #24324a; font: inherit; font-size: 11px; resize: vertical;"
+                    [attr.aria-label]="'Reason for unavailability of ' + row.component.partNumber"
+                    placeholder="Enter reason for unavailability"></textarea>
+                }
+                @if (row.availabilityChoice === 'AVAILABLE' || row.availabilityChoice === 'UNAVAILABLE') {
+                  <button class="secondary-button" type="button" style="margin-top: 6px;"
+                    [disabled]="saving() || (row.availabilityChoice === 'UNAVAILABLE' && !row.unavailabilityReason.trim())"
+                    (click)="saveStock(row)">
+                    {{ saving() ? 'Saving…' : 'Save status' }}
+                  </button>
+                }
+              </td>
             </tr>
           }
         </tbody>
