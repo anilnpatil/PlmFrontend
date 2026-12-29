@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, Directive, OnInit, inject, signal } from '@angular/core';
+import { Component, Directive, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 
@@ -226,6 +226,9 @@ abstract class ProjectProcurementFollowUpPage implements OnInit {
   }
 }
 
+type QualityWorkflowFilter = 'ALL' | 'PURCHASE' | 'SOURCING';
+type QualityStatusFilter = 'ALL' | QualityStatus;
+
 @Component({
   selector: 'app-project-store-page',
   imports: [FormsModule],
@@ -245,6 +248,35 @@ export class ProjectStorePage extends ProjectProcurementFollowUpPage {
   styleUrls: ['./operational-components.page.scss', '../electrical/electrical-workflow-pages.scss'],
 })
 export class ProjectQualityPage extends ProjectProcurementFollowUpPage {
+  protected readonly searchFilter = signal('');
+  protected readonly makeFilter = signal('');
+  protected readonly workflowFilter = signal<QualityWorkflowFilter>('ALL');
+  protected readonly statusFilter = signal<QualityStatusFilter>('ALL');
+  protected readonly visibleComponents = computed(() => {
+    const search = this.searchFilter().trim().toLowerCase();
+    const make = this.makeFilter().trim().toLowerCase();
+    const workflow = this.workflowFilter();
+    const status = this.statusFilter();
+    return this.components().filter((component) => {
+      const part = `${component.partNumber} ${component.partName}`.toLowerCase();
+      const componentWorkflow = component.modeOfPurchase === 'MANUFACTURE' ? 'SOURCING' : 'PURCHASE';
+      const qualityStatus = this.qualityDrafts()[component.designPartId]
+        ?? component.qualityStatus
+        ?? 'PENDING';
+      return part.includes(search)
+        && (make === '' || (component.make ?? '').toLowerCase().includes(make))
+        && (workflow === 'ALL' || componentWorkflow === workflow)
+        && (status === 'ALL' || qualityStatus === status);
+    });
+  });
+
+  protected clearFilters(): void {
+    this.searchFilter.set('');
+    this.makeFilter.set('');
+    this.workflowFilter.set('ALL');
+    this.statusFilter.set('ALL');
+  }
+
   protected override loadComponents(): void {
     this.loadQualityComponents();
   }

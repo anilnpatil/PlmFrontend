@@ -65,6 +65,15 @@ export class ProjectStockPage {
     this.disciplineFilter.set('ALL');
   }
 
+  protected changeAvailability(row: StockRow, choice: AvailabilityChoice): void {
+    row.availabilityChoice = choice;
+    this.error.set('');
+    this.message.set('');
+    if (choice === 'AVAILABLE') {
+      this.saveStock(row);
+    }
+  }
+
   protected openComponentFile(row: StockRow): void {
     const popup = window.open('about:blank', '_blank');
     if (!popup) {

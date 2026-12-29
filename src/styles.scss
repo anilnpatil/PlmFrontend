@@ -93,6 +93,137 @@ input:focus-visible {
 .po-select-all { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
 .po-select-all input { width: 16px; height: 16px; margin: 0; }
 .muted-cell-value { color: #94a3b8; }
+app-project-receiving-page .operations-page.procurement-page.receiving-page .component-filters {
+  grid-template-columns: minmax(140px, 1.5fr) repeat(3, minmax(100px, 1fr)) auto max-content;
+  gap: 6px 8px;
+  margin-bottom: 6px;
+  padding: 4px 8px;
+}
+app-project-receiving-page .operations-page.procurement-page.receiving-page .component-filters label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+app-project-receiving-page .operations-page.procurement-page.receiving-page .component-filters label input,
+app-project-receiving-page .operations-page.procurement-page.receiving-page .component-filters label select {
+  width: 0;
+  min-width: 0;
+  flex: 1;
+  padding: 4px;
+}
+app-project-receiving-page .operations-page.procurement-page.receiving-page .clear-filters {
+  min-height: 28px;
+}
+app-project-receiving-page .operations-page.procurement-page.receiving-page .filter-count {
+  grid-column: auto;
+  align-self: center;
+  margin: 0;
+  white-space: nowrap;
+  text-align: left;
+}
+@media (max-width: 850px) {
+  app-project-receiving-page .operations-page.procurement-page.receiving-page .component-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  app-project-receiving-page .operations-page.procurement-page.receiving-page .filter-count {
+    grid-column: 1 / -1;
+    text-align: right;
+  }
+}
+@media (max-width: 600px) {
+  app-project-receiving-page .operations-page.procurement-page.receiving-page .component-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+app-project-stock-page .operations-page.project-stock-page .component-filters {
+  grid-template-columns: minmax(240px, 2fr) minmax(200px, 1.6fr) auto max-content;
+  gap: 6px 8px;
+  margin-bottom: 6px;
+  padding: 4px 8px;
+}
+app-project-stock-page .operations-page.project-stock-page .component-filters label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+app-project-stock-page .operations-page.project-stock-page .component-filters label input,
+app-project-stock-page .operations-page.project-stock-page .component-filters label select {
+  width: 0;
+  min-width: 0;
+  flex: 1;
+  padding: 4px;
+}
+app-project-stock-page .operations-page.project-stock-page .clear-filters {
+  min-height: 28px;
+}
+app-project-stock-page .operations-page.project-stock-page .filter-count {
+  grid-column: auto;
+  align-self: center;
+  margin: 0;
+  white-space: nowrap;
+  text-align: left;
+}
+@media (max-width: 850px) {
+  app-project-stock-page .operations-page.project-stock-page .component-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+app-project-quality-page .operations-page.procurement-page.project-quality-page .component-filters {
+  grid-template-columns:
+    minmax(160px, 1.7fr) minmax(110px, 1.1fr) minmax(150px, 1.4fr)
+    minmax(140px, 1.3fr) auto max-content;
+  gap: 6px 8px;
+  margin-bottom: 6px;
+  padding: 4px 8px;
+}
+app-project-quality-page .operations-page.procurement-page.project-quality-page .component-filters label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+app-project-quality-page .operations-page.procurement-page.project-quality-page .component-filters label input,
+app-project-quality-page .operations-page.procurement-page.project-quality-page .component-filters label select {
+  width: 0;
+  min-width: 0;
+  flex: 1;
+  padding: 4px;
+}
+app-project-quality-page .operations-page.procurement-page.project-quality-page .clear-filters {
+  min-height: 28px;
+}
+app-project-quality-page .operations-page.procurement-page.project-quality-page .filter-count {
+  grid-column: auto;
+  align-self: center;
+  margin: 0;
+  white-space: nowrap;
+  text-align: left;
+}
+.component-filters .clear-filters:not(:disabled) {
+  border-color: #e2c35a;
+  color: #614b00;
+  background: #fff3bf;
+}
+.component-filters .clear-filters:not(:disabled):hover {
+  border-color: #d6ad32;
+  background: #ffe89a;
+}
+@media (max-width: 850px) {
+  app-project-quality-page .operations-page.procurement-page.project-quality-page .component-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  app-project-quality-page .operations-page.procurement-page.project-quality-page .filter-count {
+    grid-column: 1 / -1;
+    text-align: right;
+  }
+}
+@media (max-width: 600px) {
+  app-project-quality-page .operations-page.procurement-page.project-quality-page .component-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .components-table .po-select-column { width: 40px; min-width: 40px; text-align: center; }
 .components-table .po-select-column input { display: block; box-sizing: border-box; width: 16px; min-width: 16px; height: 16px; aspect-ratio: 1 / 1; margin: 0 auto; padding: 0; flex: 0 0 16px; }
 .components-table.purchase-order-select-table tbody .po-select-column input.po-generated-checkbox {

@@ -1,14 +1,44 @@
-<section class="operations-page procurement-page">
-  <header class="workspace-header">
-    <div>
-      <p class="eyebrow">MECHANICAL WORKFLOW</p>
-      <h1>Quality</h1>
-      <p>Inspect fully received purchase and manufacturing parts and record the inspection result.</p>
-    </div>
-  </header>
-
+<section class="operations-page procurement-page project-quality-page">
   @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
   @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
+
+  @if (!loading() && components().length > 0) {
+    <section class="component-filters" aria-label="Filter quality items">
+      <label>Part number or name
+        <input type="search" [ngModel]="searchFilter()"
+          (ngModelChange)="searchFilter.set($event)" [ngModelOptions]="{standalone: true}" />
+      </label>
+      <label>Make
+        <input type="search" [ngModel]="makeFilter()"
+          (ngModelChange)="makeFilter.set($event)" [ngModelOptions]="{standalone: true}" />
+      </label>
+      <label>Workflow
+        <select [ngModel]="workflowFilter()"
+          (ngModelChange)="workflowFilter.set($event)" [ngModelOptions]="{standalone: true}">
+          <option value="ALL">All workflows</option>
+          <option value="PURCHASE">Purchase</option>
+          <option value="SOURCING">Sourcing</option>
+        </select>
+      </label>
+      <label>Quality status
+        <select [ngModel]="statusFilter()"
+          (ngModelChange)="statusFilter.set($event)" [ngModelOptions]="{standalone: true}">
+          <option value="ALL">All statuses</option>
+          @for (status of qualityStatuses; track status.value) {
+            <option [ngValue]="status.value">{{ status.label }}</option>
+          }
+        </select>
+      </label>
+      <button class="secondary-button clear-filters" type="button" (click)="clearFilters()"
+        [disabled]="!searchFilter().trim() && !makeFilter().trim()
+          && workflowFilter() === 'ALL' && statusFilter() === 'ALL'">
+        Clear filters
+      </button>
+      <p class="filter-count" aria-live="polite">
+        Showing {{ visibleComponents().length }} of {{ components().length }} parts
+      </p>
+    </section>
+  }
 
   @if (loading()) {
     <p class="panel empty-state" role="status">Loading quality items…</p>
@@ -17,7 +47,13 @@
       <h2>No parts ready for quality review</h2>
       <p>Parts appear here after their PO is released and the full quantity is received in Store.</p>
     </section>
-  } @else if (components().length > 0) {
+  } @else if (visibleComponents().length === 0 && !error()) {
+    <section class="panel empty-state">
+      <h2>No matching quality items</h2>
+      <p>Adjust your filters or clear them to see all parts.</p>
+      <button class="secondary-button" type="button" (click)="clearFilters()">Clear filters</button>
+    </section>
+  } @else if (visibleComponents().length > 0) {
     <div class="workflow-tables-scroll">
       <section class="queue-section">
         <h2>Parts ready for quality review</h2>
@@ -31,7 +67,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (component of components(); track component.designPartId) {
+              @for (component of visibleComponents(); track component.designPartId) {
                 <tr>
                   <td>{{ component.partNumber }}</td>
                   <td>{{ component.partName }}</td>

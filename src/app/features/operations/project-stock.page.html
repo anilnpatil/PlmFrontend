@@ -1,5 +1,6 @@
 <section class="operations-page project-stock-page">
   @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+  @if (saving()) { <p class="notice" role="status">Updating project stock…</p> }
   @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
 
   @if (!loading() && components().length > 0) {
@@ -75,6 +76,7 @@
                 <input type="number" min="0" step="0.001" [style.width.px]="130" [disabled]="saving()"
                   [ngModel]="row.totalWeightKg"
                   (ngModelChange)="row.totalWeightKg = $event"
+                  (blur)="row.availabilityChoice && saveStock(row)"
                   [ngModelOptions]="{standalone: true}"
                   [attr.aria-label]="'Total stock weight in kilograms for ' + row.component.partNumber"
                   placeholder="Not recorded" />
@@ -84,9 +86,10 @@
                   <span class="status-badge status-requested">Purchase store check</span>
                 }
                 <select [ngModel]="row.availabilityChoice"
-                  (ngModelChange)="row.availabilityChoice = $event"
+                  (ngModelChange)="changeAvailability(row, $event)"
                   [ngModelOptions]="{standalone: true}"
                   [disabled]="saving()"
+                  style="display: block; max-width: 100%; margin-top: 6px;"
                   [class]="row.availabilityChoice === 'AVAILABLE'
                     ? 'status-badge status-ok'
                     : row.availabilityChoice === 'UNAVAILABLE'
@@ -101,19 +104,14 @@
                   <textarea
                     [ngModel]="row.unavailabilityReason"
                     (ngModelChange)="row.unavailabilityReason = $event"
+                    (blur)="saveStock(row)"
                     [ngModelOptions]="{standalone: true}"
                     [disabled]="saving()"
                     maxlength="1000" rows="2"
                     style="box-sizing: border-box; width: 100%; min-height: 52px; margin-top: 6px; padding: 7px; border: 1px solid #efb1b8; border-radius: 7px; color: #24324a; font: inherit; font-size: 11px; resize: vertical;"
                     [attr.aria-label]="'Reason for unavailability of ' + row.component.partNumber"
                     placeholder="Enter reason for unavailability"></textarea>
-                }
-                @if (row.availabilityChoice === 'AVAILABLE' || row.availabilityChoice === 'UNAVAILABLE') {
-                  <button class="secondary-button" type="button" style="margin-top: 6px;"
-                    [disabled]="saving() || (row.availabilityChoice === 'UNAVAILABLE' && !row.unavailabilityReason.trim())"
-                    (click)="saveStock(row)">
-                    {{ saving() ? 'Saving…' : 'Save status' }}
-                  </button>
+                  <small>Saves automatically when you leave this field.</small>
                 }
               </td>
             </tr>
