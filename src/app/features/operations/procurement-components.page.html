@@ -675,7 +675,7 @@
             </section>
 
             <p class="po-draft-note">
-              Saving creates the PDF in Documents → {{ project()?.projectName }} → {{ isElectricalFlow ? 'Electrical' : 'Mechanical' }}.
+              Saving creates the PDF in Documents → {{ project()?.projectName }} → {{ isElectricalFlow ? 'Electrical' : 'Mechanical' }} → {{ purchaseOrderFlow === 'PURCHASE' ? 'Purchase' : 'Sourcing' }}.
               It stays a draft until you release it from Documents.
             </p>
           </div>
