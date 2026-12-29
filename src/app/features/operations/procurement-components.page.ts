@@ -649,7 +649,8 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
   }
 
   protected startEditing(component: ProcurementComponent): void {
-    if (this.isEditing(component) || this.savingIds().has(component.designPartId)) {
+    if (component.storeStatus === 'AVAILABLE'
+      || this.isEditing(component) || this.savingIds().has(component.designPartId)) {
       return;
     }
     this.editingPoIds.update((ids) => {
@@ -680,7 +681,8 @@ export abstract class ProcurementComponentsPageBase implements OnInit {
   }
 
   protected startPoEditing(component: ProcurementComponent): void {
-    if (!this.savedPurchaseOrderFor(component) || this.isEditing(component)
+    if (component.storeStatus === 'AVAILABLE'
+      || !this.savedPurchaseOrderFor(component) || this.isEditing(component)
       || this.savingIds().has(component.designPartId)) {
       return;
     }

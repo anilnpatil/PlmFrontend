@@ -347,7 +347,9 @@
                             </span>
                           }
                         }
-                        @if (draftFor(component).quotationStatus !== 'RECEIVED') {
+                        @if (component.storeStatus === 'AVAILABLE') {
+                          <span class="field-help">This part is already available in store. PO release is disabled.</span>
+                        } @else if (draftFor(component).quotationStatus !== 'RECEIVED') {
                           <span class="field-help">Receive the quotation before releasing the PO.</span>
                         } @else if (!canReleasePurchaseOrderFor(component)) {
                           <span class="field-help">
@@ -358,6 +360,9 @@
                         <span class="purchase-order-status-label">
                           {{ statusLabel(component.purchaseOrderStatus ?? 'NOT_RELEASED', purchaseOrderStatuses) }}
                         </span>
+                        @if (component.storeStatus === 'AVAILABLE') {
+                          <span class="field-help">Available in store; PO release is disabled.</span>
+                        }
                       }
                     </td>
                     <td>
